@@ -22,16 +22,16 @@ function occurs(t,d){if(!t.date)return false;const r=t.rep||"none";if(r==="none"
 const isDone=(t,d)=>(t.rep||"none")==="none"?!!t.done:(t.doneDates||[]).includes(d);
 const overdue=(t,d)=>(t.rep||"none")==="none"&&t.date&&t.date<d&&!t.done;
 
-let user=null;
+let user=null,signedOut=false,recovery=false;
 const ck=k=>"cache-"+user.id+"-"+k;
 function getCache(k){try{return JSON.parse(localStorage.getItem(ck(k))||"null")}catch(e){return null}}
 function setCache(k,v){try{v==null?localStorage.removeItem(ck(k)):localStorage.setItem(ck(k),JSON.stringify(v))}catch(e){}}
 
 const ready=new Promise(res=>{
   sb.auth.onAuthStateChange((ev,s)=>{
-    if(ev==="PASSWORD_RECOVERY"){window.dispatchEvent(new Event("app:recovery"));return}
-    if(s&&s.user){if(!user||user.id!==s.user.id){user=s.user;res(user)}}
-    else if(ev==="INITIAL_SESSION"||ev==="SIGNED_OUT"){user=null;
+    if(ev==="PASSWORD_RECOVERY"){recovery=true;window.dispatchEvent(new Event("app:recovery"));return}
+    if(s&&s.user){signedOut=false;if(!user||user.id!==s.user.id){user=s.user;res(user)}}
+    else if(ev==="INITIAL_SESSION"||ev==="SIGNED_OUT"){user=null;signedOut=true;
       if(window.APP_IS_HOME)window.dispatchEvent(new Event("app:signedout"));else location.replace("./")}
   });
 });
@@ -69,6 +69,8 @@ let deferred=null;
 function safe(fn){const a=document.activeElement;if(a&&a.matches("input,textarea,select")&&!a.closest("[data-live]")){deferred=fn;return}fn()}
 document.addEventListener("focusout",()=>setTimeout(()=>{const a=document.activeElement;if(deferred&&!(a&&a.matches("input,textarea,select"))){const f=deferred;deferred=null;f()}},0));
 
+/* home page: hear about sign-out / password reset even if it happened before the page listened */
+function onAuth(out,rec){window.addEventListener("app:signedout",out);window.addEventListener("app:recovery",rec);if(recovery)rec();else if(signedOut)out()}
 async function signOut(){
   if(pend.size||busy.size)await flush();
   try{Object.keys(localStorage).filter(k=>k.startsWith("cache-"+user.id)||k.startsWith("me-"+user.id)).forEach(k=>localStorage.removeItem(k))}catch(e){}
@@ -91,6 +93,6 @@ let tt,undoFn=null;
 function toast(msg,fn){let t=$("toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";t.setAttribute("role","status");t.innerHTML='<span id="tmsg"></span><button id="tundo">Undo</button>';document.body.append(t);$("tundo").onclick=()=>{if(undoFn)undoFn();undoFn=null;t.classList.remove("on")}}
   $("tmsg").textContent=msg;undoFn=fn;$("tundo").hidden=!fn;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),fn?7000:2600)}
 
-return {sb,ready,get user(){return user},load,loadPrefix,save,remove,subscribe,pending,getCache,safe,signOut,topbar,toast,
+return {sb,ready,onAuth,get user(){return user},load,loadPrefix,save,remove,subscribe,pending,getCache,safe,signOut,topbar,toast,
   $,esc,pad,ymd,today,parse,addDays,daysBetween,fmt,rm,uid,clone,t12,REP,occurs,isDone,overdue};
 })();
