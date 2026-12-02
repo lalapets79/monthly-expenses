@@ -1,0 +1,127 @@
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap");
+/* Soft & cute theme — loaded last on every page.
+   VOICE: warm, playful, gentle. IDEA: a pastel sticker notebook — rounded cards, doodles in the margins.
+   COLOUR: blush ground, plum ink; pink = planner, sky = trips, lavender = our list, mint = money.
+   TYPE: Fredoka headings, Nunito text. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff4f7,#1d1726);--card:light-dark(#ffffff,#29213a);--ink:light-dark(#3b2a4a,#f6eefc);
+  --mute:light-dark(#86708f,#bfb0cc);--line:light-dark(#f5d6e2,#43375a);--field:light-dark(#fffafc,#211a2e);
+  --teal:light-dark(#1f8a73,#6fd6bd);--claret:light-dark(#c2416b,#ff8fb3);--blue:light-dark(#2f7db3,#8cc8f0);
+  --plum:light-dark(#7b5bb8,#c6aef2);--onc:light-dark(#fff,#1d1726);--onteal:light-dark(#fff,#1d1726);
+  --shadow:0 10px 30px light-dark(rgba(214,110,150,.14),rgba(0,0,0,.35));--pat:.42}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--pat:.16}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--pat:.16}}
+
+body{font-family:"Nunito",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:var(--pat);
+  background:
+   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg opacity='.55'%3E%3Cpath fill='%23f6a5c0' d='M30 40l-3-2.7C17 28 11 22.6 11 16a8 8 0 0 1 14.5-4.7h0A8 8 0 0 1 40 16c0 6.6-6 12-16 21.3z' transform='scale(.7) translate(20 30)'/%3E%3Cpath fill='%23c8b3f0' d='M130 20l3 9 9 3-9 3-3 9-3-9-9-3 9-3z'/%3E%3Cpath fill='%23a6dccd' d='M60 130l2 6 6 2-6 2-2 6-2-6-6-2 6-2z'/%3E%3Ccircle cx='150' cy='120' r='3' fill='%23f6a5c0'/%3E%3Ccircle cx='95' cy='80' r='2.2' fill='%23c8b3f0'/%3E%3Ccircle cx='20' cy='160' r='2.5' fill='%23a6dccd'/%3E%3Cpath fill='%23f6c79a' d='M115 150a6 6 0 0 1 0 12h-14a5 5 0 0 1 1-9.9 7 7 0 0 1 13-2.1z'/%3E%3C/g%3E%3C/svg%3E"),
+   radial-gradient(circle at 8% -5%,rgba(255,170,200,.55),transparent 38%),
+   radial-gradient(circle at 100% 15%,rgba(196,176,255,.45),transparent 34%),
+   radial-gradient(circle at 40% 110%,rgba(160,226,210,.4),transparent 40%)}
+
+h1,h2,h3,.big,.stat,.tile h2,.tc h3,.code,.prog b,.stats strong,.nav b{font-family:"Fredoka","Nunito",system-ui,sans-serif;font-weight:600;letter-spacing:.005em}
+h1{font-size:clamp(30px,4.6vw,46px);font-weight:700}
+h1::after{content:"";display:inline-block;width:.55em;height:.55em;margin-left:.25em;vertical-align:.35em;background:var(--claret);opacity:.85;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* cards & surfaces */
+.card,form.card,.tile,.tc,.fbar,.settle,.lcard,.modal .card,.side .card{background:var(--card);border:1.5px solid var(--line);border-radius:24px;box-shadow:var(--shadow)}
+.empty{border:2px dashed var(--line);border-radius:20px;background:color-mix(in srgb,var(--card) 70%,transparent);position:relative;padding-top:54px}
+.empty::before{content:"";position:absolute;left:50%;top:14px;width:30px;height:30px;transform:translateX(-50%);background:var(--acc,var(--plum));opacity:.55;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.4l-1.5-1.3C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.5 11.5z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.4l-1.5-1.3C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.5 11.5z'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* controls */
+button{border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:700;transition:transform .15s ease,box-shadow .15s ease,background .15s}
+button:hover{border-color:var(--acc,var(--plum));transform:translateY(-1px)}
+button:active{transform:translateY(1px) scale(.98)}
+button.pri{background:var(--acc,var(--plum));border-color:transparent;color:var(--onc);box-shadow:0 6px 16px color-mix(in srgb,var(--acc,var(--plum)) 35%,transparent)}
+button.ghost{border-color:transparent;background:none;box-shadow:none;font-weight:600}
+button.ghost:hover{transform:none;background:color-mix(in srgb,var(--acc,var(--plum)) 10%,transparent)}
+input,select,textarea{border-radius:16px;border:1.5px solid var(--line);background:var(--field);transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc,var(--plum));box-shadow:0 0 0 4px color-mix(in srgb,var(--acc,var(--plum)) 20%,transparent)}
+:focus-visible{outline:3px solid var(--acc,var(--plum));outline-offset:2px}
+label{color:var(--mute);font-weight:700}
+input.chk{border-radius:10px;border:2px solid color-mix(in srgb,var(--acc,var(--plum)) 55%,var(--line));transition:transform .15s}
+input.chk:checked{animation:pop .35s ease}
+@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+
+/* top bars, tabs, chips */
+.topbar{background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1.5px solid var(--line)}
+.topbar .home{font-family:"Fredoka",sans-serif;font-weight:600;font-size:18px}
+.topbar nav a,.appnav a{border-radius:999px;font-weight:700}
+.topbar nav a:hover,.appnav a:hover{background:color-mix(in srgb,var(--acc,var(--plum)) 12%,transparent);color:var(--ink)}
+.topbar nav a[aria-current=page],.appnav a[aria-current]{background:var(--acc,var(--plum));color:var(--onc)}
+.tabs{border-bottom:0;gap:6px;background:color-mix(in srgb,var(--card) 80%,transparent);border:1.5px solid var(--line);border-radius:999px;padding:5px;width:max-content;max-width:100%}
+.tabs button{border-radius:999px;min-height:40px;transform:none!important}
+.tabs button[aria-selected=true]{background:var(--acc,var(--plum));color:var(--onc)}
+.chip,.jump button,.quick button{border-radius:999px;font-weight:700;background:var(--card)}
+.chip.on{background:var(--acc,var(--plum));border-color:transparent;color:var(--onc)}
+.sh{border-bottom:2px dotted color-mix(in srgb,var(--acc,var(--plum)) 45%,var(--line))}
+.toast{border-radius:999px;background:var(--plum);color:#fff;box-shadow:0 10px 30px rgba(123,91,184,.4)}
+
+/* bars & meters */
+.bar,.meter,.prog .bar{border-radius:999px;background:color-mix(in srgb,var(--line) 80%,transparent)}
+.bar i,.meter i,.prog .bar i{border-radius:999px;background-image:linear-gradient(90deg,rgba(255,255,255,.0),rgba(255,255,255,.35))}
+
+/* home */
+.hello h1{font-size:clamp(34px,5vw,52px)}
+.tiles{gap:20px}
+.tile{border-radius:28px;background:linear-gradient(165deg,color-mix(in srgb,var(--c) 16%,var(--card)) 0%,var(--card) 58%);transition:transform .2s ease,box-shadow .2s ease}
+.tile::before{display:none}
+.tile:hover{transform:translateY(-4px) rotate(-.4deg);box-shadow:0 16px 36px color-mix(in srgb,var(--c) 28%,transparent)}
+.tile .ic{width:58px;height:58px;border-radius:20px;box-shadow:0 8px 18px color-mix(in srgb,var(--c) 40%,transparent)}
+.tile::after{content:"";position:absolute;right:-18px;bottom:-18px;width:130px;height:130px;background:var(--c);opacity:.13;pointer-events:none;
+  -webkit-mask:var(--doodle) center/contain no-repeat;mask:var(--doodle) center/contain no-repeat}
+.tile[href="planner.html"]{--doodle:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z'/%3E%3C/svg%3E")}
+.tile[href="trips.html"]{--doodle:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 19h11a4 4 0 0 0 .5-8A6 6 0 0 0 6.2 9.1 5 5 0 0 0 6 19z'/%3E%3C/svg%3E")}
+.tile[href="couple.html"]{--doodle:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.4l-1.5-1.3C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.5 11.5z'/%3E%3C/svg%3E")}
+.tile[href="expenses.html"]{--doodle:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3C/svg%3E")}
+.tile[href="planner.html"]{--c:light-dark(#d4527e,#ff9ec0)!important}
+.tile[href="trips.html"]{--c:light-dark(#2f7db3,#8cc8f0)!important}
+.tile[href="couple.html"]{--c:light-dark(#7b5bb8,#c6aef2)!important}
+.tile[href="expenses.html"]{--c:light-dark(#1f8a73,#6fd6bd)!important}
+.tile .go{display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--c) 14%,transparent);padding:6px 14px;border-radius:999px;width:max-content}
+.tile li{border-top:1.5px dotted var(--line)}
+
+/* login screens */
+.login{position:relative}
+.lcard{padding:30px 26px;border-radius:30px;position:relative;overflow:visible}
+.lcard::before{content:"";display:block;width:86px;height:70px;margin:-62px auto 0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 86 70'%3E%3Cpath fill='%23ffd9e6' d='M20 62h46a14 14 0 0 0 2-27.9A22 22 0 0 0 26 28 17 17 0 0 0 20 62z'/%3E%3Cpath fill='%23f27fa5' d='M43 50l-2-1.8C34 42 30 38.4 30 34a6.5 6.5 0 0 1 13-1.5A6.5 6.5 0 0 1 56 34c0 4.4-4 8-11 14.2z'/%3E%3Cpath fill='%23c8b3f0' d='M72 8l1.8 5.4L79 15l-5.2 1.6L72 22l-1.8-5.4L65 15l5.2-1.6z'/%3E%3Ccircle cx='12' cy='22' r='3' fill='%23a6dccd'/%3E%3C/svg%3E") center/contain no-repeat}
+.lcard h1{text-align:center}.lcard #lsub{text-align:center}
+
+/* planner, trips, couple */
+.task,.it,.line,.pk{border-bottom:1.5px dotted var(--line)}
+.task .time,.it .time{color:var(--acc)}
+.star.on{color:#f2b70a;filter:drop-shadow(0 2px 3px rgba(242,183,10,.35))}
+.tc{border-top:1.5px solid var(--line);background:linear-gradient(165deg,color-mix(in srgb,var(--blue) 12%,var(--card)),var(--card) 60%);transition:transform .2s}
+.tc:hover{transform:translateY(-3px)}
+.tc .st{display:inline-block;width:max-content;background:color-mix(in srgb,var(--blue) 14%,transparent);padding:2px 12px;border-radius:999px;font-size:14px}
+.pair span,.people span{border-radius:999px;background:color-mix(in srgb,var(--acc,var(--plum)) 12%,var(--card));border-color:transparent}
+.code{border-radius:18px}
+.invite{background:linear-gradient(135deg,color-mix(in srgb,var(--plum) 12%,var(--card)),var(--card))}
+.stats div{border-top:0;background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:12px 14px;box-shadow:var(--shadow)}
+
+/* soft panels so lists never sit right on the pattern */
+:root:not(:has(#sec-month)) :is(.grp,.sec,.day){background:color-mix(in srgb,var(--card) 88%,transparent);border:1.5px solid var(--line);border-radius:22px;padding:12px 18px 6px;box-shadow:var(--shadow)}
+:root:not(:has(#sec-month)) :is(.grp,.sec,.day) .sh{margin-top:0}
+:root:has(#home){--acc:var(--plum)}
+:root:has(#sec-month) :is(#sec-chart,.two>div){background:color-mix(in srgb,var(--card) 88%,transparent);border:1.5px solid var(--line);border-radius:24px;box-shadow:var(--shadow)}
+:root:has(#sec-month) .two>div{padding:18px 20px}
+:root:has(#sec-month) #sec-chart{margin-block:14px;max-width:calc(1240px - 10vw)}
+/* expenses page */
+:root:has(#sec-month){--acc:var(--teal)}
+.big{font-weight:700}
+.meter{height:16px}
+.cat:hover,.cat.on,.tg:hover{background:color-mix(in srgb,var(--teal) 8%,var(--card));border-radius:14px}
+.fxr,.row,.goal{border-bottom:1.5px dotted var(--line)}
+.day{border-bottom:2px dotted color-mix(in srgb,var(--acc,var(--teal)) 45%,var(--line))}
+.tag{border-radius:999px;background:color-mix(in srgb,var(--teal) 14%,transparent)}
+th{border-bottom:2px dotted var(--line)}tfoot td{border-top:2px dotted var(--line)}
+tbody tr:hover{background:color-mix(in srgb,var(--teal) 7%,transparent)}
+footer{border-top:1.5px dotted var(--line)}
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.tile:hover,.tc:hover,button:hover{transform:none}}
