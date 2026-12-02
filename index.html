@@ -109,8 +109,7 @@ $("lform").addEventListener("submit",async e=>{e.preventDefault();
   }catch(err){const m=err.message||"";$("lerr").textContent=/invalid login/i.test(m)?"Wrong email or password.":/not confirmed/i.test(m)?"Please confirm your email first (check your inbox).":(m||"Something went wrong. Try again.")}
   $("lgo").disabled=false;
 });
-window.addEventListener("app:signedout",()=>showLogin());
-window.addEventListener("app:recovery",()=>showLogin("newpw"));
+A.onAuth(()=>showLogin(),()=>showLogin("newpw"));
 $("out").onclick=A.signOut;
 
 /* ---------- home ---------- */
