@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Daily Apps</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+.login{min-height:100vh;display:grid;place-items:center;padding:24px}
+.lcard{width:min(420px,100%);display:grid;gap:14px}.lcard form{display:grid;gap:12px}
+.lalt{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.lok{color:var(--teal);font-weight:600;font-size:14px;margin:0}
+.hello{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.hello p{margin:6px 0 0;color:var(--mute);font-size:17px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.tile{display:grid;grid-template-rows:auto 1fr auto;gap:12px;text-decoration:none;border-radius:18px;padding:22px;min-height:300px;background:var(--card);border:1px solid var(--line);position:relative;overflow:hidden;transition:transform .15s ease}
+.tile:hover{transform:translateY(-2px);border-color:var(--c)}
+.tile::before{content:"";position:absolute;inset:0 0 auto 0;height:8px;background:var(--c)}
+.tile .ic{width:52px;height:52px;border-radius:14px;background:var(--c);display:grid;place-items:center}
+.tile h2{font-size:24px;margin-top:4px}.tile .d{color:var(--mute);font-size:15px;margin:4px 0 0}
+.tile .stat{font-size:clamp(26px,3.4vw,34px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:14px;color:var(--mute)}
+.tile ul{list-style:none;margin:8px 0 0;padding:0;font-size:15px}
+.tile li{padding:5px 0;border-top:1px solid var(--line);display:flex;gap:8px;overflow:hidden}
+.tile li b{flex:none;font-variant-numeric:tabular-nums;color:var(--mute);font-weight:600;min-width:4.2em}
+.tile li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .go{font-weight:700;color:var(--c)}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--c)}
+@media(max-width:860px){.tiles{grid-template-columns:minmax(0,1fr)}.tile{min-height:0}}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}}
+</style>
+</head>
+<body>
+<section id="login" class="login" hidden>
+  <div class="lcard card">
+    <h1>My daily apps</h1>
+    <p class="muted" id="lsub" style="margin:0">Expenses, daily planner and trips — sign in to see them on any device.</p>
+    <form id="lform" novalidate>
+      <label id="lemailW">Email<input id="lemail" type="email" autocomplete="username" inputmode="email"></label>
+      <label id="lpassW">Password<input id="lpass" type="password" autocomplete="current-password"></label>
+      <p class="err" id="lerr"></p><p class="lok" id="lok"></p>
+      <button class="pri" id="lgo" type="submit">Sign in</button>
+    </form>
+    <div class="lalt"><button class="ghost" id="lmode" type="button">New here? Create an account</button><button class="ghost" id="lforgot" type="button">Forgot password?</button></div>
+  </div>
+</section>
+
+<main id="home" hidden>
+  <div class="band">
+    <div class="hello">
+      <div><h1 id="greet">Good morning</h1><p id="today"></p></div>
+      <p class="small" style="margin:0"><span id="mail"></span> · <button class="ghost" id="out">Sign out</button></p>
+    </div>
+    <div class="tiles">
+      <a class="tile" href="planner.html" style="--c:var(--claret)">
+        <div><div class="ic"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="var(--onc)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="20" height="19" rx="3"/><path d="M4 11h20M10 3v4M18 3v4M9.5 17l3 3 6-6"/></svg></div>
+          <h2>Daily planner</h2><p class="d">Today's tasks, repeats and notes</p></div>
+        <div id="sPlan"><p class="sub">Loading…</p></div>
+        <span class="go">Open planner →</span>
+      </a>
+      <a class="tile" href="trips.html" style="--c:var(--blue)">
+        <div><div class="ic"><svg width="28" height="28" viewBox="0 0 28 28" fill="var(--onc)"><path d="M25 11.5c0-1.2-1-2-2.2-1.8L17 10.6 10.6 3.2 8.4 3.6l3.6 7.6-5.8 1-2.4-2.4-1.8.3 1.6 4.4-.2.1 1.8 4.1 1.8-.3 1.1-3.2 5.8-1-.9 8.3 2.2-.4L19 14l4.3-.8c1-.2 1.7-.9 1.7-1.7z"/></svg></div>
+          <h2>Trips</h2><p class="d">Plan days, pack, split the bill</p></div>
+        <div id="sTrip"><p class="sub">Loading…</p></div>
+        <span class="go">Open trips →</span>
+      </a>
+      <a class="tile" href="expenses.html" style="--c:var(--teal)">
+        <div><div class="ic"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="var(--onc)" stroke-width="2.6" stroke-linecap="round"><rect x="3" y="7" width="22" height="15" rx="3"/><path d="M3 12h22M8 17h5"/></svg></div>
+          <h2>Expenses</h2><p class="d">Spending, budgets, income, goals</p></div>
+        <div id="sExp"><p class="sub">Loading…</p></div>
+        <span class="go">Open expenses →</span>
+      </a>
+    </div>
+  </div>
+</main>
+
+<script>window.APP_IS_HOME=true</script>
+<script src="app.js"></script>
+<script>
+{
+const A=App,$=A.$,esc=A.esc;
+/* ---------- login ---------- */
+let lmode="in";
+function setMode(m){lmode=m;$("lerr").textContent="";$("lok").textContent="";
+  $("lemailW").hidden=m==="newpw";$("lpassW").hidden=m==="reset";
+  $("lpass").autocomplete=m==="in"?"current-password":"new-password";
+  $("lgo").textContent={in:"Sign in",up:"Create account",reset:"Send reset link",newpw:"Save new password"}[m];
+  $("lsub").textContent={in:"Expenses, daily planner and trips — sign in to see them on any device.",up:"Create your account. Use at least 8 characters for the password.",reset:"We'll email you a link to set a new password.",newpw:"Choose a new password."}[m];
+  $("lmode").textContent=m==="in"?"New here? Create an account":"Back to sign in";$("lforgot").hidden=m!=="in"}
+function showLogin(m){$("home").hidden=true;$("login").hidden=false;setMode(m||"in")}
+$("lmode").onclick=()=>setMode(lmode==="in"?"up":"in");
+$("lforgot").onclick=()=>setMode("reset");
+const here=location.origin+location.pathname;
+$("lform").addEventListener("submit",async e=>{e.preventDefault();
+  const email=$("lemail").value.trim(),pw=$("lpass").value;$("lerr").textContent="";$("lok").textContent="";
+  if(lmode!=="newpw"&&!/^\S+@\S+\.\S+$/.test(email))return $("lerr").textContent="Enter your email address.";
+  if((lmode==="up"||lmode==="newpw")&&pw.length<8)return $("lerr").textContent="Use at least 8 characters.";
+  if(lmode==="in"&&!pw)return $("lerr").textContent="Enter your password.";
+  $("lgo").disabled=true;
+  try{
+    if(lmode==="in"){const {error}=await A.sb.auth.signInWithPassword({email,password:pw});if(error)throw error}
+    else if(lmode==="up"){const {data,error}=await A.sb.auth.signUp({email,password:pw,options:{emailRedirectTo:here}});if(error)throw error;
+      if(!data.session){setMode("in");$("lok").textContent="Almost done: open the confirmation email we just sent, then sign in."}}
+    else if(lmode==="reset"){const {error}=await A.sb.auth.resetPasswordForEmail(email,{redirectTo:here});if(error)throw error;$("lok").textContent="Check your email for the reset link."}
+    else{const {error}=await A.sb.auth.updateUser({password:pw});if(error)throw error;$("lok").textContent="Password saved.";setTimeout(()=>location.replace(here),800)}
+  }catch(err){const m=err.message||"";$("lerr").textContent=/invalid login/i.test(m)?"Wrong email or password.":/not confirmed/i.test(m)?"Please confirm your email first (check your inbox).":(m||"Something went wrong. Try again.")}
+  $("lgo").disabled=false;
+});
+window.addEventListener("app:signedout",()=>showLogin());
+window.addEventListener("app:recovery",()=>showLogin("newpw"));
+$("out").onclick=A.signOut;
+
+/* ---------- home ---------- */
+function hello(){const h=new Date().getHours();$("greet").textContent=h<12?"Good morning":h<18?"Good afternoon":"Good evening";
+  $("today").textContent=new Date().toLocaleDateString("en-MY",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
+function summary(rows){
+  const t=A.today(),by={};rows.forEach(r=>by[r.key]=r.data);
+  /* planner */
+  const P=by.planner||{tasks:[]},tasks=P.tasks||[];
+  const todays=tasks.filter(x=>A.occurs(x,t)),od=tasks.filter(x=>A.overdue(x,t)),done=todays.filter(x=>A.isDone(x,t)).length;
+  const open=todays.filter(x=>!A.isDone(x,t)).sort((a,b)=>(a.time||"99")<(b.time||"99")?-1:1).slice(0,4);
+  $("sPlan").innerHTML=tasks.length?`<div class="stat">${todays.length-done} to do today</div><div class="sub">${done} done${od.length?` · <span class="neg">${od.length} overdue</span>`:""}</div>
+    ${todays.length?`<div class="bar"><i style="width:${done/todays.length*100}%"></i></div>`:""}
+    <ul>${open.map(x=>`<li><b>${esc(x.time?A.t12(x.time):"Any time")}</b><span>${esc(x.title)}</span></li>`).join("")||`<li><span>All done for today</span></li>`}</ul>`
+    :`<div class="stat">Plan your day</div><div class="sub">Add today's tasks and they'll show up here every morning.</div>`;
+  /* trips */
+  const trips=rows.filter(r=>r.key.startsWith("trip-")).map(r=>r.data).filter(x=>x&&x.end>=t).sort((a,b)=>a.start<b.start?-1:1);
+  if(trips.length){const x=trips[0],n=A.daysBetween(t,x.start),pk=x.packing||[],pd=pk.filter(p=>p.done).length;
+    $("sTrip").innerHTML=`<div class="stat">${esc(x.name)}</div><div class="sub">${esc(A.fmt(x.start,{day:"numeric",month:"short"}))} – ${esc(A.fmt(x.end,{day:"numeric",month:"short",year:"numeric"}))} · ${n>0?`in ${n} day${n>1?"s":""}`:n===0?"starts today":`day ${1-n} of ${A.daysBetween(x.start,x.end)+1}`}</div>
+      ${pk.length?`<div class="bar"><i style="width:${pd/pk.length*100}%"></i></div><div class="sub" style="margin-top:4px">${pd}/${pk.length} packed</div>`:""}${trips.length>1?`<div class="sub" style="margin-top:8px">+ ${trips.length-1} more upcoming</div>`:""}`}
+  else $("sTrip").innerHTML=`<div class="stat">No trips planned</div><div class="sub">Create one to plan each day, pack, and split costs with friends.</div>`;
+  /* expenses */
+  const m=t.slice(0,7),M=by["m-"+m]||{},sp=(M.items||[]).reduce((s,x)=>s+(+x.amt||0),0),inc=(M.income||[]).reduce((s,x)=>s+(+x.amt||0),0);
+  let b=null;for(let k=m,i=0;i<36&&b==null;i++){const o=by["m-"+k];if(o&&o.budget!=null&&o.budget!=="")b=+o.budget;const d=A.parse(k+"-01");d.setMonth(d.getMonth()-1);k=A.ymd(d).slice(0,7)}
+  const todaySp=(M.items||[]).filter(x=>x.d===t).reduce((s,x)=>s+(+x.amt||0),0);
+  $("sExp").innerHTML=`<div class="stat">${A.rm(sp)}</div><div class="sub">spent in ${esc(new Date().toLocaleDateString("en-MY",{month:"long"}))}${b?` · budget ${A.rm(b)}`:""}</div>
+    ${b?`<div class="bar"><i style="width:${Math.min(100,sp/b*100)}%;${sp>b?"background:var(--claret)":""}"></i></div>`:""}
+    <ul><li><b>Today</b><span>${A.rm(todaySp)}</span></li>${inc?`<li><b>Balance</b><span class="${inc-sp>=0?"pos":"neg"}">${inc-sp<0?"−":""}${A.rm(Math.abs(inc-sp))}</span></li>`:""}</ul>`;
+}
+async function refresh(){try{summary(await A.loadPrefix(""))}catch(e){$("sPlan").innerHTML=$("sTrip").innerHTML=$("sExp").innerHTML=`<p class="sub">Couldn't load — check your connection.</p>`}}
+A.ready.then(u=>{$("login").hidden=true;$("home").hidden=false;$("mail").textContent=u.email||"";hello();refresh();
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){hello();refresh()}})});
+}
+</script>
+</body>
+</html>

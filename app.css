@@ -1,0 +1,55 @@
+/* Shared look for the home, planner and trips pages.
+   VOICE: calm, exact personal organiser. IDEA: a pocket notebook with coloured tabs per section.
+   COLOUR and TYPE: pink #ffe3dc ground, ink; teal = money, claret = planner, blue = trips; Libre Franklin. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff4ef,#2a201c);--ink:light-dark(#1a1817,#f4e9e3);
+--mute:light-dark(#66595a,#b8a8a0);--line:light-dark(#efc9bd,#46362f);--teal:light-dark(#0d7680,#4fb3bb);
+--claret:light-dark(#990f3d,#ee7c9c);--blue:light-dark(#2e5c8a,#7fb0e0);--field:light-dark(#fff,#16100d);--onc:light-dark(#fff,#140e0c);
+--acc:var(--teal)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+h1,h2,h3{font-weight:800;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,4.4vw,44px)}h2{font-size:20px}h3{font-size:16px}
+.band{padding:clamp(18px,3vw,40px) max(5vw,16px);max-width:1180px;margin:0 auto}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+button:hover{border-color:var(--acc)}button:disabled{opacity:.55;cursor:default}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--onc);font-weight:600}
+button.ghost{border-color:transparent;background:none;color:var(--mute);min-height:36px;padding:0 10px;font-size:14px}
+button.ghost:hover{color:var(--ink)}
+button.ic{width:44px;padding:0;font-size:18px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{min-height:44px;width:100%;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--field)}
+textarea{min-height:90px;resize:vertical;line-height:1.5}
+label{display:block;font-size:14px;color:var(--mute);font-weight:500}
+label>input,label>select,label>textarea{margin-top:4px;color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.muted{color:var(--mute)}.small{font-size:14px}
+.empty{padding:22px 18px;border:1px dashed var(--line);border-radius:12px;color:var(--mute);text-align:center}
+.err{color:var(--claret);font-size:14px;margin:0}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pos{color:var(--teal)}.neg{color:var(--claret)}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--ink);margin-bottom:18px}
+.tabs button{flex:none;border:0;border-radius:10px 10px 0 0;background:none;font-weight:600;color:var(--mute);min-height:44px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.chk{appearance:none;flex:none;width:26px;height:26px;min-height:0;padding:0;margin:9px;border:2px solid var(--ink);border-radius:8px;background:var(--field);cursor:pointer;display:grid;place-items:center}
+.chk:checked{background:var(--acc);border-color:var(--acc)}
+.chk:checked::after{content:"";width:7px;height:13px;border:solid var(--onc);border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 18px;border-radius:12px;display:none;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 32px);z-index:20}
+.toast.on{display:flex}.toast button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline}
+/* top bar shared by every app page */
+.topbar{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar .in{max-width:1180px;margin:0 auto;padding:8px max(5vw,16px);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.topbar .home{font-weight:800;text-decoration:none;margin-right:6px;min-height:40px;display:flex;align-items:center}
+.topbar nav{display:flex;gap:4px;overflow-x:auto;flex:1}
+.topbar nav a{flex:none;text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:18px;color:var(--mute)}
+.topbar nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+.topbar .who{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:4px}
+#saveState{font-size:13px;color:var(--mute);white-space:nowrap}
+.modal{position:fixed;inset:0;background:rgba(20,10,8,.45);display:grid;place-items:center;padding:16px;z-index:30}
+.modal .card{width:min(520px,100%);max-height:90vh;overflow:auto;display:grid;gap:12px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media(max-width:480px){.grid2{grid-template-columns:minmax(0,1fr)}.topbar .who span{display:none}}
