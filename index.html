@@ -15,7 +15,7 @@
 .lok{color:var(--teal);font-weight:600;font-size:14px;margin:0}
 .hello{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:22px}
 .hello p{margin:6px 0 0;color:var(--mute);font-size:17px}
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .tile{display:grid;grid-template-rows:auto 1fr auto;gap:12px;text-decoration:none;border-radius:18px;padding:22px;min-height:300px;background:var(--card);border:1px solid var(--line);position:relative;overflow:hidden;transition:transform .15s ease}
 .tile:hover{transform:translateY(-2px);border-color:var(--c)}
 .tile::before{content:"";position:absolute;inset:0 0 auto 0;height:8px;background:var(--c)}
@@ -29,7 +29,7 @@
 .tile li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tile .go{font-weight:700;color:var(--c)}
 .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--c)}
-@media(max-width:860px){.tiles{grid-template-columns:minmax(0,1fr)}.tile{min-height:0}}
+@media(max-width:1100px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.tiles{grid-template-columns:minmax(0,1fr)}.tile{min-height:0}}
 @media(prefers-reduced-motion:reduce){.tile{transition:none}}
 </style>
 </head>
@@ -66,6 +66,12 @@
           <h2>Trips</h2><p class="d">Plan days, pack, split the bill</p></div>
         <div id="sTrip"><p class="sub">Loading…</p></div>
         <span class="go">Open trips →</span>
+      </a>
+      <a class="tile" href="couple.html" style="--c:light-dark(#6d3f7a,#c9a0d8)">
+        <div><div class="ic"><svg width="28" height="28" viewBox="0 0 28 28" fill="var(--onc)"><path d="M14 24s-9-5.6-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.4-9 12-9 12z"/></svg></div>
+          <h2>Our list</h2><p class="d">Shared to-dos for the two of you</p></div>
+        <div id="sCouple"><p class="sub">Loading…</p></div>
+        <span class="go">Open our list →</span>
       </a>
       <a class="tile" href="expenses.html" style="--c:var(--teal)">
         <div><div class="ic"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="var(--onc)" stroke-width="2.6" stroke-linecap="round"><rect x="3" y="7" width="22" height="15" rx="3"/><path d="M3 12h22M8 17h5"/></svg></div>
@@ -139,7 +145,15 @@ function summary(rows){
     ${b?`<div class="bar"><i style="width:${Math.min(100,sp/b*100)}%;${sp>b?"background:var(--claret)":""}"></i></div>`:""}
     <ul><li><b>Today</b><span>${A.rm(todaySp)}</span></li>${inc?`<li><b>Balance</b><span class="${inc-sp>=0?"pos":"neg"}">${inc-sp<0?"−":""}${A.rm(Math.abs(inc-sp))}</span></li>`:""}</ul>`;
 }
-async function refresh(){try{summary(await A.loadPrefix(""))}catch(e){$("sPlan").innerHTML=$("sTrip").innerHTML=$("sExp").innerHTML=`<p class="sub">Couldn't load — check your connection.</p>`}}
+async function couple(){try{const {data:m}=await A.sb.from("couple_members").select("list_id").eq("user_id",A.user.id).limit(1);
+  if(!m||!m.length){$("sCouple").innerHTML=`<div class="stat">Share a list</div><div class="sub">Make one to-do list with your partner and tick things off together.</div>`;return}
+  const [mem,it]=await Promise.all([A.sb.from("couple_members").select("user_id,display_name").eq("list_id",m[0].list_id),A.sb.from("couple_items").select("title,category,done,due").eq("list_id",m[0].list_id)]);
+  const open=(it.data||[]).filter(x=>!x.done),c={};open.forEach(x=>c[x.category]=(c[x.category]||0)+1);
+  const names=(mem.data||[]).map(x=>x.display_name).join(" & ");
+  $("sCouple").innerHTML=`<div class="stat">${open.length} to do</div><div class="sub">${esc(names)}${(mem.data||[]).length<2?" · waiting for your partner":""}</div>
+    <ul>${Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>`<li><b>${v}</b><span>${esc(k)}</span></li>`).join("")||`<li><span>All done</span></li>`}</ul>`}
+  catch(e){$("sCouple").innerHTML=`<p class="sub">Couldn't load — check your connection.</p>`}}
+async function refresh(){couple();try{summary(await A.loadPrefix(""))}catch(e){$("sPlan").innerHTML=$("sTrip").innerHTML=$("sExp").innerHTML=`<p class="sub">Couldn't load — check your connection.</p>`}}
 A.ready.then(u=>{$("login").hidden=true;$("home").hidden=false;$("mail").textContent=u.email||"";hello();refresh();
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){hello();refresh()}})});
 }
