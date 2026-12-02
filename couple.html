@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our List</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+:root{--plum:light-dark(#6d3f7a,#c9a0d8);--acc:var(--plum)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 24px;flex-wrap:wrap;margin-bottom:18px}
+.head p{margin:6px 0 0;color:var(--mute);font-size:17px}
+.pair{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.pair span{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:3px 12px;font-weight:600;font-size:14px}
+.big{font-size:clamp(30px,4vw,40px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.invite{display:flex;gap:16px;align-items:center;flex-wrap:wrap;border-color:var(--plum);margin-bottom:20px}
+.code{font-size:32px;font-weight:800;letter-spacing:.12em;font-variant-numeric:tabular-nums;background:var(--field);border:2px dashed var(--plum);border-radius:12px;padding:6px 16px}
+.add{display:grid;grid-template-columns:minmax(0,1fr) 170px 160px auto;gap:8px;align-items:end;margin-bottom:16px}
+.add input#title{font-size:17px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{min-height:38px;border-radius:19px;padding:0 14px;font-size:14px;display:inline-flex;align-items:center;gap:8px}
+.chip i,.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip b{font-weight:600;opacity:.7}
+.grp{margin-bottom:20px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:2px solid var(--ink);padding-bottom:6px}
+.sh h2{font-size:18px;display:flex;align-items:center;gap:8px}.sh span{font-size:14px;color:var(--mute)}
+.it{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;border-bottom:1px solid var(--line)}
+.it .tt{background:none;border:0;padding:8px 0;text-align:left;min-height:48px;font-size:16px;font-weight:500;overflow-wrap:anywhere;width:100%;border-radius:6px}
+.it .tt small{display:block;font-size:13px;color:var(--mute);font-weight:400}
+.it.done .tt{color:var(--mute)}.it.done .tt>span{text-decoration:line-through}
+.late{color:var(--claret);font-weight:600}
+.donebar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.setup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:860px}
+.setup form{display:grid;gap:12px}
+.settings{margin-top:34px;border-top:1px solid var(--line);padding-top:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;max-width:860px}
+@media(max-width:760px){.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add #title{grid-column:1/-1}.add button{grid-column:1/-1}.setup,.settings{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<script src="app.js"></script>
+<main class="band" id="app" hidden>
+  <p class="muted" id="loading">Loading your list…</p>
+
+  <section id="setup" hidden>
+    <div class="head"><div><h1>Our list</h1><p>One to-do list for the two of you. Tick things off and the other sees it straight away.</p></div></div>
+    <div class="setup">
+      <form class="card" id="createForm" novalidate>
+        <h2>Start a new list</h2>
+        <p class="small muted" style="margin:0">You'll get a short code to send to your partner.</p>
+        <label>List name<input id="cName" maxlength="60" value="Our list"></label>
+        <label>Your name<input id="cMe" maxlength="30" placeholder="e.g. Shan"></label>
+        <p class="err" id="cErr"></p>
+        <button class="pri" type="submit">Create list</button>
+      </form>
+      <form class="card" id="joinForm" novalidate>
+        <h2>Join your partner's list</h2>
+        <p class="small muted" style="margin:0">Ask them for the 6-character code shown on their list.</p>
+        <label>Code<input id="jCode" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="e.g. 4F9A2C" style="text-transform:uppercase;letter-spacing:.1em;font-weight:700"></label>
+        <label>Your name<input id="jMe" maxlength="30" placeholder="e.g. Ziheng"></label>
+        <p class="err" id="jErr"></p>
+        <button class="pri" type="submit">Join list</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="main" hidden>
+    <div class="head">
+      <div><h1 id="lname">Our list</h1><div class="pair" id="pair"></div></div>
+      <div style="text-align:right"><div class="big" id="openN">0</div><span class="muted small" id="openL">things to do</span></div>
+    </div>
+    <div class="card invite" id="invite" hidden>
+      <div class="code" id="code"></div>
+      <div style="flex:1;min-width:220px"><b>Invite your partner</b><p class="small muted" style="margin:4px 0 0">Send them this code. They open this website, sign in with their own account, go to <b>Our list</b> and choose <b>Join your partner's list</b>.</p></div>
+      <button id="copyCode">Copy invite</button>
+    </div>
+    <form class="card add" id="addForm" novalidate>
+      <label>New item<input id="title" maxlength="200" autocomplete="off" placeholder="e.g. Try the new ramen place"></label>
+      <label>Category<select id="cat"></select></label>
+      <label>By when (optional)<input id="due" type="date"></label>
+      <button class="pri" type="submit">Add</button>
+    </form>
+    <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+    <div id="list"></div>
+    <div class="settings">
+      <label>Your name<input id="sMe" maxlength="30"></label>
+      <label>List name<input id="sName" maxlength="60"></label>
+      <div><button class="ghost" id="leave" style="color:var(--claret)">Leave this list</button></div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="modal" hidden>
+  <form class="card" id="editForm" novalidate>
+    <h2>Edit item</h2>
+    <label>What<input id="eTitle" maxlength="200"></label>
+    <div class="grid2"><label>Category<select id="eCat"></select></label><label>By when<input id="eDue" type="date"></label></div>
+    <label>Note<textarea id="eNote" maxlength="500" placeholder="Address, link, details…"></textarea></label>
+    <p class="small muted" id="eMeta" style="margin:0"></p>
+    <p class="err" id="eErr"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" type="submit" style="flex:1">Save</button><button type="button" id="eCancel">Cancel</button><button type="button" id="eDel" class="ghost" style="color:var(--claret)">Delete</button></div>
+  </form>
+</div>
+
+<script>
+{
+const A=App,$=A.$,esc=A.esc,sb=A.sb;
+A.topbar("couple");
+const CATS=[["Food","#0d7680"],["Trip","#2e5c8a"],["Date night","#990f3d"],["Home","#6b7d2a"],["Shopping","#c9576e"],["Gifts","#d2602a"],["Errands","#5f6b73"],["Other","#c98a00"]];
+const col=c=>(CATS.find(x=>x[0]===c)||[0,"#8a7f78"])[1];
+const opts=CATS.map(c=>`<option>${esc(c[0])}</option>`).join("");
+$("cat").innerHTML=opts;$("eCat").innerHTML=opts;
+let me=null,L=null,members=[],items=[],catF="",showDone=false,editId=null,ch=null,chDel=null,clearArm=false;
+const who=id=>id===me.id?"you":((members.find(m=>m.user_id===id)||{}).display_name||"your partner");
+const Who=id=>{const w=who(id);return w[0].toUpperCase()+w.slice(1)};
+const errMsg=e=>(e&&e.message||"Something went wrong").replace(/^.*?:\s*/,"");
+const view=id=>{["loading","setup","main"].forEach(x=>$(x).hidden=x!==id)};
+try{const c=localStorage.getItem("couple-lastcat");if(c)$("cat").value=c}catch(e){}
+
+/* ---------- load ---------- */
+async function load(){
+  const {data:mem,error}=await sb.from("couple_members").select("list_id").eq("user_id",me.id).order("joined_at").limit(1);
+  if(error)throw error;
+  if(!mem.length){L=null;items=[];members=[];stopLive();view("setup");return}
+  const lid=mem[0].list_id;
+  const [l,m,i]=await Promise.all([sb.from("couple_lists").select("id,name,code,created_by").eq("id",lid).single(),sb.from("couple_members").select("user_id,display_name,joined_at").eq("list_id",lid).order("joined_at"),sb.from("couple_items").select("*").eq("list_id",lid).order("created_at")]);
+  for(const r of [l,m,i])if(r.error)throw r.error;
+  const changed=!L||L.id!==lid;L=l.data;members=m.data;items=i.data;
+  if(changed)startLive();
+  view("main");A.safe(render);
+}
+function stopLive(){if(ch){sb.removeChannel(ch);ch=null}if(chDel){sb.removeChannel(chDel);chDel=null}}
+function startLive(){stopLive();
+  ch=sb.channel("couple-"+L.id).on("postgres_changes",{event:"*",schema:"public",table:"couple_items",filter:"list_id=eq."+L.id},p=>{
+    const n=p.new;if(!n||!n.id)return;const i=items.findIndex(x=>x.id===n.id),old=i>=0?items[i]:null;
+    if(i>=0)items[i]=n;else items.push(n);
+    if(p.eventType==="INSERT"&&!old&&n.created_by!==me.id)A.toast(`${Who(n.created_by)} added “${n.title}”`,null);
+    if(p.eventType==="UPDATE"&&old&&!old.done&&n.done&&n.done_by&&n.done_by!==me.id)A.toast(`${Who(n.done_by)} ticked “${n.title}”`,null);
+    A.safe(render)}).subscribe();
+  chDel=sb.channel("couple-del-"+L.id).on("postgres_changes",{event:"DELETE",schema:"public",table:"couple_items"},p=>{
+    const id=p.old&&p.old.id;if(id&&items.some(x=>x.id===id)){items=items.filter(x=>x.id!==id);A.safe(render)}}).subscribe();
+}
+
+/* ---------- render ---------- */
+const order=c=>{const i=CATS.findIndex(x=>x[0]===c);return i<0?99:i};
+const byDue=(a,b)=>(a.due||"9999")<(b.due||"9999")?-1:(a.due||"9999")>(b.due||"9999")?1:(a.created_at<b.created_at?-1:1);
+function row(x,showCat){
+  const t=A.today(),meta=[];
+  if(showCat)meta.push(`<span class="dot" style="background:${col(x.category)}"></span> ${esc(x.category)}`);
+  if(x.done)meta.push(`Done by ${esc(who(x.done_by))}${x.done_at?" · "+esc(A.fmt(x.done_at.slice(0,10))):""}`);
+  else{if(x.due)meta.push(x.due<t?`<span class="late">Overdue · ${esc(A.fmt(x.due))}</span>`:x.due===t?`<span class="late">Today</span>`:`By ${esc(A.fmt(x.due))}`);
+    meta.push(`added by ${esc(who(x.created_by))}`)}
+  if(x.note)meta.push(esc(x.note.length>60?x.note.slice(0,60)+"…":x.note));
+  return `<div class="it${x.done?" done":""}"><input type="checkbox" class="chk" data-tick="${esc(x.id)}" ${x.done?"checked":""} aria-label="Done: ${esc(x.title)}"><button class="tt" data-edit="${esc(x.id)}"><span>${esc(x.title)}</span><small>${meta.join(" · ")}</small></button></div>`;
+}
+function render(){
+  if(!L)return;
+  $("lname").textContent=L.name;
+  $("pair").innerHTML=members.map(m=>`<span>${esc(m.display_name)}${m.user_id===me.id?" (you)":""}</span>`).join("")+(members.length<2?`<span class="muted" style="font-weight:400">waiting for your partner</span>`:"");
+  $("invite").hidden=members.length>=2;$("code").textContent=L.code;
+  const open=items.filter(x=>!x.done),done=items.filter(x=>x.done);
+  $("openN").textContent=open.length;$("openL").textContent=open.length===1?"thing to do":"things to do";
+  const cnt={};open.forEach(x=>cnt[x.category]=(cnt[x.category]||0)+1);
+  const cats=[...CATS.map(c=>c[0]),...Object.keys(cnt).filter(c=>!CATS.some(k=>k[0]===c))];
+  $("chips").innerHTML=`<button class="chip${catF?"":" on"}" data-c="" aria-pressed="${!catF}">All <b>${open.length}</b></button>`+cats.filter(c=>cnt[c]||catF===c).map(c=>`<button class="chip${catF===c?" on":""}" data-c="${esc(c)}" aria-pressed="${catF===c}"><i style="background:${col(c)}"></i>${esc(c)} <b>${cnt[c]||0}</b></button>`).join("");
+  const sel=open.filter(x=>!catF||x.category===catF);let h="";
+  if(!open.length&&!done.length)h=`<div class="empty">Nothing here yet. Add the first thing you want to do together — a restaurant to try, a trip to book, a gift to buy.</div>`;
+  else if(catF)h=`<div class="grp"><div class="sh"><h2><span class="dot" style="background:${col(catF)}"></span>${esc(catF)}</h2><span>${sel.length} to do</span></div>${sel.sort(byDue).map(x=>row(x)).join("")||`<p class="muted">All done in ${esc(catF)}.</p>`}</div>`;
+  else{const g={};sel.forEach(x=>(g[x.category]=g[x.category]||[]).push(x));
+    h=Object.keys(g).sort((a,b)=>order(a)-order(b)).map(c=>`<div class="grp"><div class="sh"><h2><span class="dot" style="background:${col(c)}"></span>${esc(c)}</h2><span>${g[c].length} to do</span></div>${g[c].sort(byDue).map(x=>row(x)).join("")}</div>`).join("")||(done.length?`<div class="empty">Everything is done. Add something new above.</div>`:"")}
+  const dsel=done.filter(x=>!catF||x.category===catF).sort((a,b)=>(b.done_at||"")<(a.done_at||"")?-1:1);
+  if(dsel.length)h+=`<div class="donebar"><button class="ghost" id="toggleDone">${showDone?"Hide":"Show"} done (${dsel.length})</button>${showDone?`<button class="ghost" id="clearDone" style="color:var(--claret)">${clearArm?`Tap again to delete ${dsel.length} done item${dsel.length>1?"s":""}`:"Clear done items"}</button>`:""}</div>${showDone?`<div class="grp">${dsel.map(x=>row(x,true)).join("")}</div>`:""}`;
+  $("list").innerHTML=h;
+  if(document.activeElement!==$("sMe"))$("sMe").value=(members.find(m=>m.user_id===me.id)||{}).display_name||"";
+  if(document.activeElement!==$("sName"))$("sName").value=L.name;
+}
+
+/* ---------- setup ---------- */
+$("createForm").addEventListener("submit",async e=>{e.preventDefault();const n=$("cMe").value.trim();if(!n)return $("cErr").textContent="Add your name so your partner knows who ticked what.";
+  const b=e.submitter||e.target.querySelector("button");b.disabled=true;$("cErr").textContent="";
+  const {error}=await sb.rpc("create_couple_list",{list_name:$("cName").value,my_name:n});b.disabled=false;
+  if(error)return $("cErr").textContent=errMsg(error);await load().catch(err=>A.toast(errMsg(err),null))});
+$("joinForm").addEventListener("submit",async e=>{e.preventDefault();const c=$("jCode").value.trim().toUpperCase(),n=$("jMe").value.trim();
+  if(!/^[0-9A-F]{6}$/.test(c))return $("jErr").textContent="The code is 6 characters, letters A–F and numbers.";if(!n)return $("jErr").textContent="Add your name.";
+  const b=e.submitter||e.target.querySelector("button");b.disabled=true;$("jErr").textContent="";
+  const {error}=await sb.rpc("join_couple_list",{join_code:c,my_name:n});b.disabled=false;
+  if(error)return $("jErr").textContent=errMsg(error);await load().catch(err=>A.toast(errMsg(err),null));A.toast("You're in! This list is now shared.",null)});
+$("copyCode").onclick=async()=>{const t=`Join our shared to-do list: open ${location.origin}${location.pathname.replace(/[^/]*$/,"")} , sign in, go to "Our list" → "Join your partner's list" and enter code ${L.code}`;
+  try{await navigator.clipboard.writeText(t);A.toast("Invite copied — paste it to your partner",null)}catch(e){A.toast("Code: "+L.code,null)}};
+
+/* ---------- items ---------- */
+$("addForm").addEventListener("submit",async e=>{e.preventDefault();const title=$("title").value.trim();if(!title){$("title").focus();return}
+  const row={list_id:L.id,title:title.slice(0,200),category:$("cat").value,due:$("due").value||null,created_by:me.id};
+  try{localStorage.setItem("couple-lastcat",row.category)}catch(err){}
+  $("title").value="";$("due").value="";$("title").focus();
+  const {data,error}=await sb.from("couple_items").insert(row).select().single();
+  if(error){$("title").value=title;return A.toast("Couldn't add: "+errMsg(error),null)}
+  if(!items.some(x=>x.id===data.id))items.push(data);render();
+});
+$("list").addEventListener("change",async e=>{const c=e.target.closest("[data-tick]");if(!c)return;const x=items.find(i=>i.id===c.dataset.tick);if(!x)return;
+  const prev={...x},now=new Date().toISOString();Object.assign(x,c.checked?{done:true,done_by:me.id,done_at:now}:{done:false,done_by:null,done_at:null});setTimeout(render,c.checked?250:0);
+  const {error}=await sb.from("couple_items").update({done:x.done,done_by:x.done_by,done_at:x.done_at,updated_at:now}).eq("id",x.id);
+  if(error){Object.assign(x,prev);render();A.toast("Couldn't save — check your connection",null)}});
+$("list").addEventListener("click",async e=>{
+  const ed=e.target.closest("[data-edit]");if(ed)return openEdit(ed.dataset.edit);
+  if(e.target.id==="toggleDone"){showDone=!showDone;clearArm=false;render()}
+  if(e.target.id==="clearDone"){if(!clearArm){clearArm=true;render();setTimeout(()=>{clearArm=false;A.safe(render)},5000);return}
+    clearArm=false;const ids=items.filter(x=>x.done&&(!catF||x.category===catF)).map(x=>x.id);
+    const {error}=await sb.from("couple_items").delete().in("id",ids);if(error)return A.toast("Couldn't clear: "+errMsg(error),null);
+    items=items.filter(x=>!ids.includes(x.id));render();A.toast(`Cleared ${ids.length} done item${ids.length>1?"s":""}`,null)}
+});
+$("chips").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;catF=b.dataset.c;if(catF)$("cat").value=catF;render()});
+
+/* ---------- edit ---------- */
+function openEdit(id){const x=items.find(i=>i.id===id);if(!x)return;editId=id;
+  $("eTitle").value=x.title;$("eCat").value=x.category;$("eDue").value=x.due||"";$("eNote").value=x.note||"";$("eErr").textContent="";
+  $("eMeta").textContent=`Added by ${who(x.created_by)} on ${A.fmt(x.created_at.slice(0,10),{day:"numeric",month:"short",year:"numeric"})}`+(x.done?` · done by ${who(x.done_by)}`:"");
+  $("modal").hidden=false;$("eTitle").focus()}
+const closeEdit=()=>{$("modal").hidden=true;editId=null};
+$("eCancel").onclick=closeEdit;$("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeEdit()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal").hidden)closeEdit()});
+$("editForm").addEventListener("submit",async e=>{e.preventDefault();const x=items.find(i=>i.id===editId);if(!x)return closeEdit();
+  const title=$("eTitle").value.trim();if(!title)return $("eErr").textContent="It needs a name.";
+  const upd={title,category:$("eCat").value,due:$("eDue").value||null,note:$("eNote").value.trim(),updated_at:new Date().toISOString()};
+  const {error}=await sb.from("couple_items").update(upd).eq("id",x.id);if(error)return $("eErr").textContent=errMsg(error);
+  Object.assign(x,upd);closeEdit();render()});
+$("eDel").onclick=async()=>{const x=items.find(i=>i.id===editId);if(!x)return closeEdit();
+  const {error}=await sb.from("couple_items").delete().eq("id",x.id);if(error)return $("eErr").textContent=errMsg(error);
+  items=items.filter(i=>i.id!==x.id);closeEdit();render();
+  const back={list_id:x.list_id,title:x.title,category:x.category,note:x.note,due:x.due,done:x.done,done_by:x.done_by,done_at:x.done_at,created_by:me.id};
+  A.toast(`Deleted “${x.title}”`,async()=>{const {data,error}=await sb.from("couple_items").insert(back).select().single();if(!error&&!items.some(i=>i.id===data.id)){items.push(data);render()}})};
+
+/* ---------- settings ---------- */
+$("sMe").addEventListener("change",async()=>{const v=$("sMe").value.trim().slice(0,30);if(!v)return render();
+  const {error}=await sb.from("couple_members").update({display_name:v}).eq("list_id",L.id).eq("user_id",me.id);if(error)return A.toast(errMsg(error),null);
+  const m=members.find(m=>m.user_id===me.id);if(m)m.display_name=v;render();A.toast("Name saved",null)});
+$("sName").addEventListener("change",async()=>{const v=$("sName").value.trim().slice(0,60);if(!v)return render();
+  const {error}=await sb.from("couple_lists").update({name:v}).eq("id",L.id);if(error)return A.toast(errMsg(error),null);L.name=v;render()});
+let leaveArm=false;
+$("leave").onclick=async()=>{if(!leaveArm){leaveArm=true;$("leave").textContent=members.length>1?"Tap again to leave (your partner keeps the list)":"Tap again to leave (the list will be lost)";setTimeout(()=>{leaveArm=false;$("leave").textContent="Leave this list"},5000);return}
+  const {error}=await sb.from("couple_members").delete().eq("list_id",L.id).eq("user_id",me.id);if(error)return A.toast(errMsg(error),null);
+  if(members.length<=1&&L.created_by===me.id)await sb.from("couple_lists").delete().eq("id",L.id);
+  leaveArm=false;$("leave").textContent="Leave this list";L=null;await load()};
+
+/* ---------- start ---------- */
+A.ready.then(async u=>{me=u;$("app").hidden=false;
+  try{await load()}catch(e){$("loading").textContent="Couldn't load your list — check your connection and refresh. ("+errMsg(e)+")"}
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)load().catch(()=>{})});
+});
+}
+</script>
+</body>
+</html>
