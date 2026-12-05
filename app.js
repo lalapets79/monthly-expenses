@@ -83,6 +83,7 @@ function topbar(active){
   <a href="planner.html" ${active==="planner"?'aria-current="page"':""}>Daily planner</a>
   <a href="trips.html" ${active==="trips"?'aria-current="page"':""}>Trips</a>
   <a href="couple.html" ${active==="couple"?'aria-current="page"':""}>Our list</a>
+  <a href="days.html" ${active==="days"?'aria-current="page"':""}>Our days</a>
   <a href="expenses.html">Expenses</a></nav>
   <span id="saveState"></span><span class="who"><span id="whoMail"></span><button class="ghost" id="signOutBtn">Sign out</button></span></div>`;
   document.body.prepend(el);

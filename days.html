@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Our Days</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+:root{--acc:#b4531a}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 24px;flex-wrap:wrap;margin-bottom:18px}
+.head p{margin:6px 0 0;color:var(--mute);font-size:17px}
+.hero{position:relative;overflow:hidden;text-align:center;border-radius:32px;border:1.5px solid var(--line);box-shadow:var(--shadow,0 10px 30px rgba(214,110,150,.14));padding:clamp(28px,5vw,52px) 20px;margin-bottom:28px;background:linear-gradient(160deg,#fff1e6 0%,#ffe6f0 55%,#f0e8ff 100%)}
+.hero .hi{width:64px;height:64px;margin:0 auto 6px;animation:beat 2.4s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.12)}24%{transform:scale(1)}36%{transform:scale(1.08)}}
+.hero .lbl{margin:0;font-weight:800;color:var(--mute);font-size:18px}
+.hero .num{font-family:"Fredoka","Nunito",sans-serif;font-size:clamp(64px,13vw,128px);font-weight:700;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums;margin:10px 0 6px}
+.hero .num small{font-size:.3em;font-weight:600;color:var(--acc);margin-left:.15em}
+.hero .since{margin:6px auto 0;color:var(--mute);font-size:16px;max-width:40em}
+.hero .deco{position:absolute;pointer-events:none;opacity:.5}
+.miles{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:24px}
+.mile{background:rgba(255,255,255,.85);border:1.5px solid var(--line);border-radius:20px;padding:10px 16px;text-align:left;min-width:190px}
+.mile b{display:block;font-size:15px}.mile span{font-size:13px;color:var(--mute)}.mile em{font-style:normal;font-weight:800;color:var(--acc)}
+.mile.now{background:var(--acc);border-color:var(--acc);color:#fff}.mile.now span,.mile.now em{color:#fff}
+.setup{display:grid;gap:12px;justify-items:center}
+.setup h2{font-size:clamp(24px,3.4vw,32px)}
+.setup p{margin:0;color:var(--mute);max-width:36em}
+.srow{display:grid;grid-template-columns:minmax(0,180px) minmax(0,220px) auto;gap:10px;align-items:end;margin-top:8px;text-align:left}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin:14px 0 28px}
+.dc{background:var(--card);border:1.5px solid var(--line);border-top:6px solid var(--k);border-radius:24px;padding:16px 18px;box-shadow:var(--shadow,0 10px 30px rgba(214,110,150,.14));display:grid;gap:2px;align-content:start}
+.dc .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dc .kind{font-size:12px;font-weight:800;color:var(--k);background:color-mix(in srgb,var(--k) 12%,transparent);border-radius:999px;padding:2px 10px;width:max-content}
+.dc .ttl{font-weight:800;font-size:17px;overflow-wrap:anywhere;margin-top:8px}
+.dc .dn{font-family:"Fredoka","Nunito",sans-serif;font-size:46px;font-weight:700;line-height:1.05;color:var(--k);font-variant-numeric:tabular-nums;margin-top:4px}
+.dc .du{font-weight:800}
+.dc .dd{font-size:13px;color:var(--mute);margin-top:4px}
+.dc .ed{min-height:32px;font-size:13px;padding:0 10px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding-bottom:6px}
+.sh h2{font-size:20px}.sh span{font-size:14px;color:var(--mute)}
+.add{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1.3fr) auto;gap:10px;align-items:end}
+.add h2{grid-column:1/-1}
+.sugg{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sugg button{min-height:34px;font-size:13px;padding:0 12px}
+.add .err{grid-column:1/-1}
+.nolist{max-width:620px;display:grid;gap:12px}
+.btnlink{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;background:var(--acc);color:#fff;font-weight:700;text-decoration:none;width:max-content}
+@media(max-width:760px){.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add .full{grid-column:1/-1}.srow{grid-template-columns:minmax(0,1fr)}.srow button{width:100%}}
+</style>
+<link rel="stylesheet" href="cute.css">
+</head>
+<body>
+<script src="app.js"></script>
+<main class="band" id="app" hidden>
+  <p class="muted" id="loading">Loading…</p>
+
+  <section id="nolist" class="card nolist" hidden>
+    <h1>Our days</h1>
+    <p>Our days counts the days you've been together and the dates that matter to you both. It's shared with your partner, using the same pairing as <b>Our list</b>.</p>
+    <p class="muted">First create your shared space in Our list (it takes a few seconds), or join your partner's with their code. Then come back here.</p>
+    <a class="btnlink" href="couple.html">Set up in Our list</a>
+  </section>
+
+  <section id="main" hidden>
+    <div class="head"><div><h1>Our days</h1><p id="pairLine"></p></div></div>
+    <div class="hero" id="hero"></div>
+    <div class="sh"><h2>Our dates</h2><span id="cnt"></span></div>
+    <div class="cards" id="cards"></div>
+    <form class="card add" id="addForm" novalidate>
+      <h2>Add a date</h2>
+      <div class="sugg"><span class="small muted">Ideas:</span>
+        <button type="button" data-t="Anniversary" data-k="yearly">Anniversary</button>
+        <button type="button" data-t="Her birthday" data-k="yearly">Her birthday</button>
+        <button type="button" data-t="His birthday" data-k="yearly">His birthday</button>
+        <button type="button" data-t="Next holiday" data-k="until">Next holiday</button>
+        <button type="button" data-t="First trip together" data-k="since">First trip together</button>
+        <button type="button" data-t="Moved in together" data-k="since">Moved in together</button>
+      </div>
+      <label class="full">What<input id="aTitle" maxlength="60" placeholder="e.g. Her birthday"></label>
+      <label>Date<input id="aDate" type="date"></label>
+      <label>Type<select id="aKind"><option value="yearly">Every year (birthday, anniversary)</option><option value="until">Countdown (days until)</option><option value="since">Days since (count up)</option></select></label>
+      <button class="pri" type="submit">Add</button>
+      <p class="err" id="aErr"></p>
+    </form>
+  </section>
+</main>
+
+<div class="modal" id="modal" hidden>
+  <form class="card" id="editForm" novalidate>
+    <h2>Edit date</h2>
+    <label>What<input id="eTitle" maxlength="60"></label>
+    <div class="grid2"><label>Date<input id="eDate" type="date"></label><label>Type<select id="eKind"><option value="yearly">Every year</option><option value="until">Countdown</option><option value="since">Days since</option></select></label></div>
+    <label style="display:flex;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" class="chk" id="eMain" style="margin:0"> Use as our main “together” counter</label>
+    <p class="small muted" id="eMeta" style="margin:0"></p>
+    <p class="err" id="eErr"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" type="submit" style="flex:1">Save</button><button type="button" id="eCancel">Cancel</button><button type="button" id="eDel" class="ghost" style="color:var(--claret)">Delete</button></div>
+  </form>
+</div>
+
+<script>
+{
+const A=App,$=A.$,esc=A.esc,sb=A.sb;
+A.topbar("days");
+const KIND={since:["Days since","#7b5bb8"],until:["Countdown","#2f7db3"],yearly:["Every year","#c2416b"]};
+let me=null,L=null,members=[],days=[],editId=null,chs=[];
+const T=()=>A.today();
+const errMsg=e=>(e&&e.message||"Something went wrong").replace(/^.*?:\s*/,"");
+const view=id=>{["loading","nolist","main"].forEach(x=>$(x).hidden=x!==id)};
+const who=id=>id===me.id?"you":((members.find(m=>m.user_id===id)||{}).display_name||"your partner");
+const Who=id=>{const w=who(id);return w[0].toUpperCase()+w.slice(1)};
+
+/* ---------- day maths ---------- */
+const dn=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/864e5;
+const gap=(a,b)=>Math.round(dn(b)-dn(a));
+const leap=y=>(y%4===0&&y%100!==0)||y%400===0;
+function nextYearly(s,t){let y=+t.slice(0,4);const at=y=>y+"-"+(s.slice(5)==="02-29"&&!leap(y)?"02-28":s.slice(5));let d=at(y);if(d<t)d=at(++y);return {date:d,years:y-+s.slice(0,4)}}
+const ord=n=>{const s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
+const n0=x=>Number(x).toLocaleString("en-MY");
+const plural=(n,w)=>`${n0(n)} ${w}${n===1?"":"s"}`;
+function ymdDiff(a,b){let y=+b.slice(0,4)-+a.slice(0,4),m=+b.slice(5,7)-+a.slice(5,7),d=+b.slice(8,10)-+a.slice(8,10);if(d<0){m--;d+=new Date(+b.slice(0,4),+b.slice(5,7)-1,0).getDate()}if(m<0){y--;m+=12}return {y,m,d}}
+function spanText(a,b){const {y,m,d}=ymdDiff(a,b),p=[];if(y)p.push(plural(y,"year"));if(m)p.push(plural(m,"month"));if(d||!p.length)p.push(plural(d,"day"));return p.length>1?p.slice(0,-1).join(", ")+" and "+p[p.length-1]:p[0]}
+const inDays=x=>x===0?"today":x===1?"tomorrow":`in ${n0(x)} days`;
+const long=s=>A.fmt(s,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+const short=s=>A.fmt(s,{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+
+/* ---------- load ---------- */
+async function load(){
+  const {data:mem,error}=await sb.from("couple_members").select("list_id").eq("user_id",me.id).order("joined_at").limit(1);
+  if(error)throw error;
+  if(!mem.length){L=null;view("nolist");return}
+  const lid=mem[0].list_id;
+  const [m,d]=await Promise.all([sb.from("couple_members").select("user_id,display_name").eq("list_id",lid).order("joined_at"),sb.from("couple_days").select("*").eq("list_id",lid).order("created_at")]);
+  if(m.error)throw m.error;if(d.error)throw d.error;
+  const changed=L!==lid;L=lid;members=m.data;days=d.data;
+  if(changed)live();
+  view("main");A.safe(render);
+}
+async function refetch(){const {data,error}=await sb.from("couple_days").select("*").eq("list_id",L).order("created_at");if(!error){days=data;A.safe(render)}}
+function live(){chs.forEach(c=>sb.removeChannel(c));
+  chs=[sb.channel("days-"+L).on("postgres_changes",{event:"*",schema:"public",table:"couple_days",filter:"list_id=eq."+L},p=>{
+      if(p.eventType==="INSERT"&&p.new&&p.new.created_by!==me.id&&!days.some(x=>x.id===p.new.id))A.toast(`${Who(p.new.created_by)} added “${p.new.title}”`,null);refetch()}).subscribe(),
+    sb.channel("days-del-"+L).on("postgres_changes",{event:"DELETE",schema:"public",table:"couple_days"},p=>{const id=p.old&&p.old.id;if(id&&days.some(x=>x.id===id)){days=days.filter(x=>x.id!==id);A.safe(render)}}).subscribe()]}
+
+/* ---------- render ---------- */
+const heart=(w,c)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" aria-hidden="true"><path fill="${c}" d="M12 21.4l-1.5-1.3C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.5 11.5z"/></svg>`;
+function info(d){const t=T();
+  if(d.kind==="until"){const x=gap(t,d.day);
+    if(x>0)return {g:0,key:x,num:n0(x),unit:x===1?"day to go":"days to go",line:short(d.day)};
+    if(x===0)return {g:0,key:0,num:"Today",unit:"it's the day!",line:short(d.day)};
+    return {g:2,key:-x,num:n0(-x),unit:-x===1?"day ago":"days ago",line:short(d.day)}}
+  if(d.kind==="yearly"){const ny=nextYearly(d.day,t),x=gap(t,ny.date);
+    return {g:0,key:x,num:x===0?"Today":n0(x),unit:x===0?"happy day!":x===1?"day to go":"days to go",line:`${short(ny.date)}${ny.years>0?" · "+plural(ny.years,"year"):""}`}}
+  const x=gap(d.day,t);
+  if(x<0)return {g:0,key:-x,num:n0(-x),unit:"days to go",line:"Starts "+short(d.day)};
+  return {g:1,key:-x,num:n0(x),unit:x===1?"day since":"days since",line:`${short(d.day)}${x>=31?" · "+spanText(d.day,t):""}`}}
+function render(){
+  const t=T(),main=days.find(x=>x.is_main);
+  $("pairLine").textContent=members.map(m=>m.display_name).join(" & ")+(members.length<2?" · your partner can join from Our list with your code":"");
+  if(main){
+    const x=gap(main.day,t),miles=[];
+    if(x>=0){const ny=nextYearly(main.day,t);if(ny.years>0)miles.push({t:`${ord(ny.years)} anniversary`,d:ny.date});
+      const n1=(Math.floor(x/100)+1)*100,n2=(Math.floor(x/1000)+1)*1000;miles.push({t:`${n0(n1)} days together`,d:A.addDays(main.day,n1)});
+      if(n2!==n1)miles.push({t:`${n0(n2)} days together`,d:A.addDays(main.day,n2)});
+      if(ny.years>0&&ny.date===t)miles.unshift({t:`Happy ${ord(ny.years)} anniversary!`,d:t,now:true})}
+    miles.sort((a,b)=>a.now?-1:b.now?1:a.d<b.d?-1:1);
+    $("hero").innerHTML=`<span class="deco" style="left:6%;top:14%">${heart(34,"#f6a5c0")}</span><span class="deco" style="right:8%;top:22%">${heart(22,"#c8b3f0")}</span><span class="deco" style="left:14%;bottom:12%">${heart(18,"#f6c79a")}</span><span class="deco" style="right:12%;bottom:16%">${heart(28,"#f6a5c0")}</span>
+      <div class="hi">${heart(64,"#e8557f")}</div>
+      ${x>=0?`<p class="lbl">Together for</p><div class="num">${n0(x)}<small>${x===1?"day":"days"}</small></div>
+        <p class="since">since ${esc(long(main.day))}${x>=31?` · ${esc(spanText(main.day,t))}`:""}</p>`
+      :`<p class="lbl">Our story starts in</p><div class="num">${n0(-x)}<small>days</small></div><p class="since">${esc(long(main.day))}</p>`}
+      ${miles.length?`<div class="miles">${miles.slice(0,3).map(m=>`<div class="mile${m.now?" now":""}"><b>${esc(m.t)}</b><span>${esc(short(m.d))} · <em>${esc(inDays(gap(t,m.d)))}</em></span></div>`).join("")}</div>`:""}
+      <p style="margin:18px 0 0"><button class="ghost" data-edit="${esc(main.id)}">Edit “${esc(main.title)}”</button></p>`;
+  }else{
+    $("hero").innerHTML=`<form class="setup" id="mainForm" novalidate><div class="hi">${heart(64,"#e8557f")}</div>
+      <h2>When did your story begin?</h2>
+      <p>Pick the day of your first date, or the day you got together. You'll both see how many days you've been together — and every anniversary coming up.</p>
+      <div class="srow"><label>Date<input type="date" id="mDate" max="${t}"></label><label>Call it<input id="mTitle" maxlength="60" value="Our first date"></label><button class="pri" type="submit">Start counting</button></div>
+      <p class="err" id="mErr"></p></form>`;
+  }
+  const others=days.filter(x=>!x.is_main).map(d=>({d,i:info(d)})).sort((a,b)=>a.i.g-b.i.g||a.i.key-b.i.key);
+  $("cnt").textContent=others.length?`${others.length} date${others.length>1?"s":""}`:"";
+  $("cards").innerHTML=others.map(({d,i})=>{const k=KIND[d.kind]||KIND.since;
+    return `<div class="dc" style="--k:${k[1]}"><div class="top"><span class="kind">${esc(k[0])}</span><button class="ghost ed" data-edit="${esc(d.id)}" aria-label="Edit ${esc(d.title)}">Edit</button></div>
+      <div class="ttl">${esc(d.title)}</div><div class="dn">${esc(i.num)}</div><div class="du">${esc(i.unit)}</div><div class="dd">${esc(i.line)}</div></div>`}).join("")
+    ||`<div class="empty" style="grid-column:1/-1">Add birthdays, anniversaries and countdowns below — like your next holiday together.</div>`;
+}
+
+/* ---------- actions ---------- */
+async function unsetMain(exceptId){const q=sb.from("couple_days").update({is_main:false}).eq("list_id",L).eq("is_main",true);const {error}=exceptId?await q.neq("id",exceptId):await q;if(error)throw error;days.forEach(x=>{if(x.id!==exceptId)x.is_main=false})}
+$("hero").addEventListener("submit",async e=>{if(e.target.id!=="mainForm")return;e.preventDefault();
+  const day=$("mDate").value,title=$("mTitle").value.trim()||"Our first date";if(!day)return $("mErr").textContent="Pick the date first.";
+  const b=e.target.querySelector("button");b.disabled=true;
+  try{await unsetMain();const {data,error}=await sb.from("couple_days").insert({list_id:L,title:title.slice(0,60),day,kind:"since",is_main:true,created_by:me.id}).select().single();if(error)throw error;
+    if(!days.some(x=>x.id===data.id))days.push(data);render();A.toast(`Counting from ${long(day)}`,null)}
+  catch(err){$("mErr").textContent=errMsg(err);b.disabled=false}});
+$("addForm").querySelector(".sugg").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;$("aTitle").value=b.dataset.t;$("aKind").value=b.dataset.k;$("aDate").focus()});
+$("addForm").addEventListener("submit",async e=>{e.preventDefault();$("aErr").textContent="";
+  const title=$("aTitle").value.trim(),day=$("aDate").value,kind=$("aKind").value;
+  if(!title){$("aTitle").focus();return $("aErr").textContent="Give the date a name."}if(!day){$("aDate").focus();return $("aErr").textContent="Pick the date."}
+  const {data,error}=await sb.from("couple_days").insert({list_id:L,title:title.slice(0,60),day,kind,is_main:false,created_by:me.id}).select().single();
+  if(error)return $("aErr").textContent=errMsg(error);
+  if(!days.some(x=>x.id===data.id))days.push(data);$("aTitle").value="";$("aDate").value="";render();A.toast(`Added “${data.title}”`,null)});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-edit]");if(b)openEdit(b.dataset.edit)});
+function openEdit(id){const d=days.find(x=>x.id===id);if(!d)return;editId=id;
+  $("eTitle").value=d.title;$("eDate").value=d.day;$("eKind").value=d.kind;$("eMain").checked=!!d.is_main;$("eErr").textContent="";
+  $("eMeta").textContent=`Added by ${who(d.created_by)}`;$("modal").hidden=false;$("eTitle").focus()}
+const closeEdit=()=>{$("modal").hidden=true;editId=null};
+$("eCancel").onclick=closeEdit;$("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeEdit()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal").hidden)closeEdit()});
+$("editForm").addEventListener("submit",async e=>{e.preventDefault();const d=days.find(x=>x.id===editId);if(!d)return closeEdit();
+  const title=$("eTitle").value.trim(),day=$("eDate").value,main=$("eMain").checked;if(!title)return $("eErr").textContent="It needs a name.";if(!day)return $("eErr").textContent="Pick the date.";
+  const upd={title:title.slice(0,60),day,kind:main?"since":$("eKind").value,is_main:main};
+  try{if(main&&!d.is_main)await unsetMain(d.id);const {error}=await sb.from("couple_days").update(upd).eq("id",d.id);if(error)throw error;Object.assign(d,upd);closeEdit();render()}
+  catch(err){$("eErr").textContent=errMsg(err)}});
+$("eDel").onclick=async()=>{const d=days.find(x=>x.id===editId);if(!d)return closeEdit();
+  const {error}=await sb.from("couple_days").delete().eq("id",d.id);if(error)return $("eErr").textContent=errMsg(error);
+  days=days.filter(x=>x.id!==d.id);closeEdit();render();
+  const back={list_id:d.list_id,title:d.title,day:d.day,kind:d.kind,is_main:d.is_main,created_by:me.id};
+  A.toast(`Deleted “${d.title}”`,async()=>{const {data,error}=await sb.from("couple_days").insert(back).select().single();if(!error&&!days.some(x=>x.id===data.id)){days.push(data);render()}})};
+
+/* ---------- start ---------- */
+let lastDay=T();
+A.ready.then(async u=>{me=u;$("app").hidden=false;
+  try{await load()}catch(e){$("loading").textContent="Couldn't load your dates — check your connection and refresh. ("+errMsg(e)+")"}
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)return;if(T()!==lastDay){lastDay=T()}load().catch(()=>{})});
+});
+}
+</script>
+</body>
+</html>

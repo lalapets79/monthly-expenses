@@ -3,85 +3,182 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>My Daily Apps</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 <style>
-.login{min-height:100vh;display:grid;place-items:center;padding:24px}
-.lcard{width:min(420px,100%);display:grid;gap:14px}.lcard form{display:grid;gap:12px}
-.lalt{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+/* VOICE: corporate, calm, trustworthy start page.
+   IDEA: a company intranet portal — navy header, KPI strip, app launcher, agenda.
+   PICTURE: the KPI strip and the app launcher are the picture.
+   COLOUR and TYPE: white cards on cool grey, navy header, one corporate blue; each app keeps a small colour chip. IBM Plex Sans.
+   LAYOUT: sticky header; KPIs 5-up → 3 → 2; apps 3-up → 2 → 1; agenda | coming up; login split navy/white. */
+:root{color-scheme:light;--bg:#f3f5f9;--card:#fff;--ink:#14213d;--mute:#5b6b82;--line:#e1e6ee;--field:#fff;--navy:#0b1f3a;--blue:#1d5fc4;--acc:#1d5fc4;--onc:#fff;--teal:#12805c;--claret:#b42318;
+  --c-plan:#c2416b;--c-trip:#2f7db3;--c-couple:#7b5bb8;--c-days:#b4531a;--c-exp:#1f8a73;--sh:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.08)}
+:root,:root[data-theme]{color-scheme:light}
+body{font-family:"IBM Plex Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+h1,h2,h3{font-weight:600;letter-spacing:-.01em}
+.wrap{max-width:1200px;margin:0 auto;padding:0 max(4vw,16px)}
+button{border-radius:8px}
+/* header */
+.hdr{position:sticky;top:0;z-index:10;background:var(--navy);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.06)}
+.hdr .in{max-width:1200px;margin:0 auto;padding:0 max(4vw,16px);min-height:60px;display:flex;align-items:center;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;font-weight:600;font-size:16px;flex:none}
+.logo{width:34px;height:34px;border-radius:8px;background:var(--blue);display:grid;place-items:center;flex:none}
+.hnav{display:flex;gap:2px;overflow-x:auto;flex:1;min-width:0}
+.hnav a{color:#c9d4e5;text-decoration:none;font-size:14px;font-weight:500;padding:8px 12px;border-radius:6px;flex:none}
+.hnav a:hover{background:rgba(255,255,255,.1);color:#fff}
+.user{display:flex;align-items:center;gap:10px;flex:none}
+.av{width:32px;height:32px;border-radius:50%;background:#2b4a7a;display:grid;place-items:center;font-weight:600;font-size:14px}
+.user .em{font-size:13px;color:#c9d4e5;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user button{color:#dbe4f0;min-height:36px;border:1px solid rgba(255,255,255,.25);background:none;font-size:13px;padding:0 12px}
+.user button:hover{color:#fff;border-color:#fff}
+/* welcome */
+.welcome{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding-top:28px;padding-bottom:20px}
+.crumb{margin:0 0 6px;font-size:13px;color:var(--mute)}
+.welcome h1{font-size:clamp(26px,3.2vw,32px)}
+.lead{margin:6px 0 0;color:var(--mute)}
+.qa{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;box-shadow:var(--sh)}
+.btn:hover{border-color:#b9c4d6}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}.btn.pri:hover{background:#174fa3}
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:28px}
+.kpi{background:#fff;border:1px solid var(--line);border-top:3px solid var(--k);border-radius:10px;padding:14px 16px;box-shadow:var(--sh);text-decoration:none;color:inherit;display:grid;gap:3px;align-content:start}
+.kpi:hover{box-shadow:0 4px 14px rgba(16,24,40,.10)}
+.kl{font-size:13px;color:var(--mute);font-weight:500}
+.kv{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ks{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.kbar{height:6px;border-radius:3px;background:#edf1f6;overflow:hidden;margin-top:6px}.kbar i{display:block;height:100%;background:var(--k)}
+/* sections */
+.sechd{display:flex;justify-content:space-between;align-items:baseline;gap:6px 14px;flex-wrap:wrap;margin-bottom:12px}
+.sechd h2{font-size:18px}.sechd p{margin:0;color:var(--mute);font-size:14px}
+.apps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:28px}
+.app{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;text-decoration:none;color:inherit;box-shadow:var(--sh);transition:border-color .15s,box-shadow .15s}
+.app:hover{border-color:var(--c);box-shadow:0 4px 14px rgba(16,24,40,.10)}
+.app .ic{grid-row:span 2;width:44px;height:44px;border-radius:10px;background:var(--c);display:grid;place-items:center}
+.app b{font-size:16px;font-weight:600}
+.app .go{color:#9aa7ba;font-size:18px;grid-row:span 2}
+.app .ad{font-size:13px;color:var(--mute)}
+.app .as{grid-column:1/-1;font-size:13px;border-top:1px solid var(--line);padding-top:10px;margin-top:10px;overflow-wrap:anywhere}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-bottom:24px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh);min-width:0}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.ph h2{font-size:16px}.ph a{font-size:13px;color:var(--blue);text-decoration:none;font-weight:600}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 18px;border-bottom:1px solid #eef1f5}
+.rows li:last-child{border-bottom:0}
+.rows .t{font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px;font-weight:500;white-space:nowrap}
+.rows .n{font-weight:500;overflow-wrap:anywhere}.rows .n small{display:block;color:var(--mute);font-weight:400;font-size:12px}
+.tagp{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.tagp.ok{background:#e6f4ee;color:#12805c}.tagp.late{background:#fdecea;color:#b42318}.tagp.soon{background:#eaf1fc;color:#1d5fc4}.tagp.imp{background:#fff4e0;color:#9a5b00}
+.dbadge{width:48px;text-align:center;border:1px solid var(--line);border-radius:8px;overflow:hidden;line-height:1.1}
+.dbadge b{display:block;font-size:17px;padding:5px 0 3px}.dbadge span{display:block;font-size:11px;background:#f3f5f9;color:var(--mute);padding:2px 0}
+.none{padding:22px 18px;color:var(--mute);font-size:14px;margin:0}.none a{color:var(--blue);font-weight:600}
+.foot{color:var(--mute);font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding-top:16px;padding-bottom:28px}
+/* login */
+.login{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--bg)}
+.lbrand{background:linear-gradient(160deg,#0b1f3a 0%,#143e72 100%);color:#fff;padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:28px;position:relative;overflow:hidden}
+.lbrand::after{content:"";position:absolute;right:-140px;bottom:-140px;width:420px;height:420px;border-radius:50%;border:70px solid rgba(255,255,255,.05);pointer-events:none}
+.lbrand h2{font-size:clamp(26px,3vw,38px);line-height:1.15;max-width:14em;margin-top:clamp(20px,6vh,60px)}
+.lbrand p{color:#c9d4e5;max-width:32em;margin:12px 0 0}
+.feat{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:16px;max-width:30em}
+.feat li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;color:#c9d4e5;font-size:14px}
+.feat li b{color:#fff;display:block;font-weight:600;font-size:15px}
+.feat .ck{width:28px;height:28px;border-radius:7px;background:rgba(255,255,255,.12);display:grid;place-items:center}
+.lfoot{font-size:12px;color:#9fb0c9;margin:0}
+.lpane{display:grid;place-items:center;padding:32px 20px}
+.lcard{width:min(400px,100%);background:#fff;border:1px solid var(--line);border-radius:12px;padding:28px;box-shadow:0 8px 30px rgba(16,24,40,.08);display:grid;gap:14px}
+.lcard h1{font-size:24px}
+.lcard #lsub{margin:-6px 0 4px;color:var(--mute)}
+.lcard form{display:grid;gap:14px}
+.lcard label{font-size:13px;font-weight:600;color:var(--ink)}
+.lcard input{border-radius:8px;border:1px solid #cfd7e3}
+.lcard input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(29,95,196,.18)}
+.lcard button.pri{min-height:46px;font-size:15px}
+.lalt{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;border-top:1px solid var(--line);padding-top:12px}
+.lalt button{color:var(--blue);font-weight:600;padding:0 4px}
 .lok{color:var(--teal);font-weight:600;font-size:14px;margin:0}
-.hello{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:22px}
-.hello p{margin:6px 0 0;color:var(--mute);font-size:17px}
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.tile{display:grid;grid-template-rows:auto 1fr auto;gap:12px;text-decoration:none;border-radius:18px;padding:22px;min-height:300px;background:var(--card);border:1px solid var(--line);position:relative;overflow:hidden;transition:transform .15s ease}
-.tile:hover{transform:translateY(-2px);border-color:var(--c)}
-.tile::before{content:"";position:absolute;inset:0 0 auto 0;height:8px;background:var(--c)}
-.tile .ic{width:52px;height:52px;border-radius:14px;background:var(--c);display:grid;place-items:center}
-.tile h2{font-size:24px;margin-top:4px}.tile .d{color:var(--mute);font-size:15px;margin:4px 0 0}
-.tile .stat{font-size:clamp(26px,3.4vw,34px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
-.tile .sub{font-size:14px;color:var(--mute)}
-.tile ul{list-style:none;margin:8px 0 0;padding:0;font-size:15px}
-.tile li{padding:5px 0;border-top:1px solid var(--line);display:flex;gap:8px;overflow:hidden}
-.tile li b{flex:none;font-variant-numeric:tabular-nums;color:var(--mute);font-weight:600;min-width:4.2em}
-.tile li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tile .go{font-weight:700;color:var(--c)}
-.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--c)}
-@media(max-width:1100px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.tiles{grid-template-columns:minmax(0,1fr)}.tile{min-height:0}}
-@media(prefers-reduced-motion:reduce){.tile{transition:none}}
+.secure{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px;margin:0}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.apps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.login{grid-template-columns:minmax(0,1fr)}.lbrand{gap:14px}.lbrand h2{margin-top:10px;font-size:24px}.feat,.lfoot{display:none}.cols{grid-template-columns:minmax(0,1fr)}.user .em{display:none}}
+@media(max-width:640px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:last-child{grid-column:1/-1}.apps{grid-template-columns:minmax(0,1fr)}.hnav{display:none}.kv{font-size:21px}.hdr .in{gap:10px}.brand span:last-child{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.app,.kpi{transition:none}}
 </style>
-<link rel="stylesheet" href="cute.css">
 </head>
 <body>
 <section id="login" class="login" hidden>
-  <div class="lcard card">
-    <h1>My daily apps</h1>
-    <p class="muted" id="lsub" style="margin:0">Expenses, daily planner and trips — sign in to see them on any device.</p>
-    <form id="lform" novalidate>
-      <label id="lemailW">Email<input id="lemail" type="email" autocomplete="username" inputmode="email"></label>
-      <label id="lpassW">Password<input id="lpass" type="password" autocomplete="current-password"></label>
-      <p class="err" id="lerr"></p><p class="lok" id="lok"></p>
-      <button class="pri" id="lgo" type="submit">Sign in</button>
-    </form>
-    <div class="lalt"><button class="ghost" id="lmode" type="button">New here? Create an account</button><button class="ghost" id="lforgot" type="button">Forgot password?</button></div>
+  <div class="lbrand">
+    <div>
+      <div class="brand"><span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2" opacity=".7"/><rect x="3" y="13" width="8" height="8" rx="2" opacity=".7"/><rect x="13" y="13" width="8" height="8" rx="2" opacity=".45"/></svg></span><span>My Daily Apps</span></div>
+      <h2>Your personal workspace for every day.</h2>
+      <p>Plan your day, manage your money, organise trips and share plans with your partner — in one private place.</p>
+      <ul class="feat">
+        <li><span class="ck"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span><span><b>Daily planner</b>Today's tasks, repeats and notes</span></li>
+        <li><span class="ck"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span><span><b>Expenses</b>Budgets, income and savings goals</span></li>
+        <li><span class="ck"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span><span><b>Trips</b>Day plans, packing and bill splitting</span></li>
+        <li><span class="ck"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span><span><b>Our list &amp; Our days</b>Shared to-dos and the dates that matter</span></li>
+      </ul>
+    </div>
+    <p class="lfoot">Private workspace · Secure sign-in</p>
+  </div>
+  <div class="lpane">
+    <div class="lcard">
+      <h1 id="ltitle">Sign in to your workspace</h1>
+      <p id="lsub">Welcome back. Enter your details to continue.</p>
+      <form id="lform" novalidate>
+        <label id="lemailW">Email address<input id="lemail" type="email" autocomplete="username" inputmode="email" placeholder="name@example.com"></label>
+        <label id="lpassW">Password<input id="lpass" type="password" autocomplete="current-password"></label>
+        <p class="err" id="lerr"></p><p class="lok" id="lok"></p>
+        <button class="pri" id="lgo" type="submit">Sign in</button>
+      </form>
+      <div class="lalt"><button class="ghost" id="lmode" type="button">Create an account</button><button class="ghost" id="lforgot" type="button">Forgot password?</button></div>
+      <p class="secure"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Your data is private to your account.</p>
+    </div>
   </div>
 </section>
 
-<main id="home" hidden>
-  <div class="band">
-    <div class="hello">
-      <div><h1 id="greet">Good morning</h1><p id="today"></p></div>
-      <p class="small" style="margin:0"><span id="mail"></span> · <button class="ghost" id="out">Sign out</button></p>
-    </div>
-    <div class="tiles">
-      <a class="tile" href="planner.html" style="--c:var(--claret)">
-        <div><div class="ic"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="var(--onc)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="20" height="19" rx="3"/><path d="M4 11h20M10 3v4M18 3v4M9.5 17l3 3 6-6"/></svg></div>
-          <h2>Daily planner</h2><p class="d">Today's tasks, repeats and notes</p></div>
-        <div id="sPlan"><p class="sub">Loading…</p></div>
-        <span class="go">Open planner →</span>
-      </a>
-      <a class="tile" href="trips.html" style="--c:var(--blue)">
-        <div><div class="ic"><svg width="28" height="28" viewBox="0 0 28 28" fill="var(--onc)"><path d="M25 11.5c0-1.2-1-2-2.2-1.8L17 10.6 10.6 3.2 8.4 3.6l3.6 7.6-5.8 1-2.4-2.4-1.8.3 1.6 4.4-.2.1 1.8 4.1 1.8-.3 1.1-3.2 5.8-1-.9 8.3 2.2-.4L19 14l4.3-.8c1-.2 1.7-.9 1.7-1.7z"/></svg></div>
-          <h2>Trips</h2><p class="d">Plan days, pack, split the bill</p></div>
-        <div id="sTrip"><p class="sub">Loading…</p></div>
-        <span class="go">Open trips →</span>
-      </a>
-      <a class="tile" href="couple.html" style="--c:light-dark(#6d3f7a,#c9a0d8)">
-        <div><div class="ic"><svg width="28" height="28" viewBox="0 0 28 28" fill="var(--onc)"><path d="M14 24s-9-5.6-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.4-9 12-9 12z"/></svg></div>
-          <h2>Our list</h2><p class="d">Shared to-dos for the two of you</p></div>
-        <div id="sCouple"><p class="sub">Loading…</p></div>
-        <span class="go">Open our list →</span>
-      </a>
-      <a class="tile" href="expenses.html" style="--c:var(--teal)">
-        <div><div class="ic"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="var(--onc)" stroke-width="2.6" stroke-linecap="round"><rect x="3" y="7" width="22" height="15" rx="3"/><path d="M3 12h22M8 17h5"/></svg></div>
-          <h2>Expenses</h2><p class="d">Spending, budgets, income, goals</p></div>
-        <div id="sExp"><p class="sub">Loading…</p></div>
-        <span class="go">Open expenses →</span>
-      </a>
-    </div>
+<header class="hdr" id="hdr" hidden>
+  <div class="in">
+    <a class="brand" href="./"><span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2" opacity=".7"/><rect x="3" y="13" width="8" height="8" rx="2" opacity=".7"/><rect x="13" y="13" width="8" height="8" rx="2" opacity=".45"/></svg></span><span>My Daily Apps</span></a>
+    <nav class="hnav" aria-label="Apps"><a href="planner.html">Planner</a><a href="expenses.html">Expenses</a><a href="trips.html">Trips</a><a href="couple.html">Our list</a><a href="days.html">Our days</a></nav>
+    <div class="user"><span class="av" id="av">·</span><span class="em" id="mail"></span><button id="out">Sign out</button></div>
   </div>
+</header>
+
+<main id="home" hidden>
+  <section class="wrap welcome">
+    <div><p class="crumb">Dashboard</p><h1 id="greet">Good morning</h1><p class="lead" id="today"></p></div>
+    <div class="qa"><a class="btn" href="planner.html">+ New task</a><a class="btn pri" href="expenses.html">+ Add expense</a></div>
+  </section>
+
+  <section class="wrap kpis" aria-label="Key figures">
+    <a class="kpi" href="planner.html" style="--k:var(--c-plan)"><span class="kl">Tasks today</span><span class="kv" id="kTask">–</span><span class="ks" id="kTaskS">Loading…</span><span class="kbar" id="kTaskB" hidden><i></i></span></a>
+    <a class="kpi" href="expenses.html" style="--k:var(--c-exp)"><span class="kl">Spent this month</span><span class="kv" id="kSpend">–</span><span class="ks" id="kSpendS">Loading…</span><span class="kbar" id="kSpendB" hidden><i></i></span></a>
+    <a class="kpi" href="days.html" style="--k:var(--c-days)"><span class="kl">Together</span><span class="kv" id="kDays">–</span><span class="ks" id="kDaysS">Loading…</span></a>
+    <a class="kpi" href="couple.html" style="--k:var(--c-couple)"><span class="kl">Shared to-dos</span><span class="kv" id="kList">–</span><span class="ks" id="kListS">Loading…</span></a>
+    <a class="kpi" href="trips.html" style="--k:var(--c-trip)"><span class="kl">Next trip</span><span class="kv" id="kTrip">–</span><span class="ks" id="kTripS">Loading…</span></a>
+  </section>
+
+  <section class="wrap">
+    <div class="sechd"><h2>Applications</h2><p>Open an app to manage your day, money, trips and shared plans.</p></div>
+    <div class="apps">
+      <a class="app" href="planner.html" style="--c:var(--c-plan)"><span class="ic"><svg width="24" height="24" viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="20" height="19" rx="3"/><path d="M4 11h20M10 3v4M18 3v4M9.5 17l3 3 6-6"/></svg></span><b>Daily planner</b><span class="go">›</span><span class="ad">Tasks, repeats and daily notes</span><span class="as" id="sPlan">Loading…</span></a>
+      <a class="app" href="expenses.html" style="--c:var(--c-exp)"><span class="ic"><svg width="24" height="24" viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><rect x="3" y="7" width="22" height="15" rx="3"/><path d="M3 12h22M8 17h5"/></svg></span><b>Expenses</b><span class="go">›</span><span class="ad">Spending, budgets, income and goals</span><span class="as" id="sExp">Loading…</span></a>
+      <a class="app" href="trips.html" style="--c:var(--c-trip)"><span class="ic"><svg width="24" height="24" viewBox="0 0 28 28" fill="#fff"><path d="M25 11.5c0-1.2-1-2-2.2-1.8L17 10.6 10.6 3.2 8.4 3.6l3.6 7.6-5.8 1-2.4-2.4-1.8.3 1.6 4.4-.2.1 1.8 4.1 1.8-.3 1.1-3.2 5.8-1-.9 8.3 2.2-.4L19 14l4.3-.8c1-.2 1.7-.9 1.7-1.7z"/></svg></span><b>Trips</b><span class="go">›</span><span class="ad">Day plans, packing and bill splitting</span><span class="as" id="sTrip">Loading…</span></a>
+      <a class="app" href="couple.html" style="--c:var(--c-couple)"><span class="ic"><svg width="24" height="24" viewBox="0 0 28 28" fill="#fff"><path d="M14 24s-9-5.6-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.4-9 12-9 12z"/></svg></span><b>Our list</b><span class="go">›</span><span class="ad">Shared to-dos for the two of you</span><span class="as" id="sCouple">Loading…</span></a>
+      <a class="app" href="days.html" style="--c:var(--c-days)"><span class="ic"><svg width="24" height="24" viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="20" height="19" rx="3"/><path d="M4 11h20M10 3v4M18 3v4"/><path d="M14 21.5s-3.6-2.2-3.6-4.5a1.9 1.9 0 0 1 3.6-.9 1.9 1.9 0 0 1 3.6.9c0 2.3-3.6 4.5-3.6 4.5z" fill="#fff" stroke="none"/></svg></span><b>Our days</b><span class="go">›</span><span class="ad">Days together, anniversaries and countdowns</span><span class="as" id="sDays">Loading…</span></a>
+    </div>
+  </section>
+
+  <section class="wrap cols">
+    <div class="panel"><div class="ph"><h2>Today's agenda</h2><a href="planner.html">Open planner</a></div><div id="agenda"><p class="none">Loading…</p></div></div>
+    <div class="panel"><div class="ph"><h2>Coming up</h2><a href="days.html">Open Our days</a></div><div id="upcoming"><p class="none">Loading…</p></div></div>
+  </section>
+
+  <footer class="wrap foot"><span id="copy">My Daily Apps</span><span>Private workspace · Shared items are visible only to you and your partner</span></footer>
 </main>
 
 <script>window.APP_IS_HOME=true</script>
@@ -94,10 +191,11 @@ let lmode="in";
 function setMode(m){lmode=m;$("lerr").textContent="";$("lok").textContent="";
   $("lemailW").hidden=m==="newpw";$("lpassW").hidden=m==="reset";
   $("lpass").autocomplete=m==="in"?"current-password":"new-password";
+  $("ltitle").textContent={in:"Sign in to your workspace",up:"Create your account",reset:"Reset your password",newpw:"Set a new password"}[m];
   $("lgo").textContent={in:"Sign in",up:"Create account",reset:"Send reset link",newpw:"Save new password"}[m];
-  $("lsub").textContent={in:"Expenses, daily planner and trips — sign in to see them on any device.",up:"Create your account. Use at least 8 characters for the password.",reset:"We'll email you a link to set a new password.",newpw:"Choose a new password."}[m];
-  $("lmode").textContent=m==="in"?"New here? Create an account":"Back to sign in";$("lforgot").hidden=m!=="in"}
-function showLogin(m){$("home").hidden=true;$("login").hidden=false;setMode(m||"in")}
+  $("lsub").textContent={in:"Welcome back. Enter your details to continue.",up:"Use your email and a password of at least 8 characters.",reset:"We'll email you a link to set a new password.",newpw:"Choose a new password for your account."}[m];
+  $("lmode").textContent=m==="in"?"Create an account":"Back to sign in";$("lforgot").hidden=m!=="in"}
+function showLogin(m){$("home").hidden=true;$("hdr").hidden=true;$("login").hidden=false;setMode(m||"in")}
 $("lmode").onclick=()=>setMode(lmode==="in"?"up":"in");
 $("lforgot").onclick=()=>setMode("reset");
 const here=location.origin+location.pathname;
@@ -119,44 +217,86 @@ $("lform").addEventListener("submit",async e=>{e.preventDefault();
 A.onAuth(()=>showLogin(),()=>showLogin("newpw"));
 $("out").onclick=A.signOut;
 
-/* ---------- home ---------- */
-function hello(){const h=new Date().getHours();$("greet").textContent=h<12?"Good morning":h<18?"Good afternoon":"Good evening";
-  $("today").textContent=new Date().toLocaleDateString("en-MY",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
-function summary(rows){
-  const t=A.today(),by={};rows.forEach(r=>by[r.key]=r.data);
-  /* planner */
-  const P=by.planner||{tasks:[]},tasks=P.tasks||[];
-  const todays=tasks.filter(x=>A.occurs(x,t)),od=tasks.filter(x=>A.overdue(x,t)),done=todays.filter(x=>A.isDone(x,t)).length;
-  const open=todays.filter(x=>!A.isDone(x,t)).sort((a,b)=>(a.time||"99")<(b.time||"99")?-1:1).slice(0,4);
-  $("sPlan").innerHTML=tasks.length?`<div class="stat">${todays.length-done} to do today</div><div class="sub">${done} done${od.length?` · <span class="neg">${od.length} overdue</span>`:""}</div>
-    ${todays.length?`<div class="bar"><i style="width:${done/todays.length*100}%"></i></div>`:""}
-    <ul>${open.map(x=>`<li><b>${esc(x.time?A.t12(x.time):"Any time")}</b><span>${esc(x.title)}</span></li>`).join("")||`<li><span>All done for today</span></li>`}</ul>`
-    :`<div class="stat">Plan your day</div><div class="sub">Add today's tasks and they'll show up here every morning.</div>`;
-  /* trips */
-  const trips=rows.filter(r=>r.key.startsWith("trip-")).map(r=>r.data).filter(x=>x&&x.end>=t).sort((a,b)=>a.start<b.start?-1:1);
-  if(trips.length){const x=trips[0],n=A.daysBetween(t,x.start),pk=x.packing||[],pd=pk.filter(p=>p.done).length;
-    $("sTrip").innerHTML=`<div class="stat">${esc(x.name)}</div><div class="sub">${esc(A.fmt(x.start,{day:"numeric",month:"short"}))} – ${esc(A.fmt(x.end,{day:"numeric",month:"short",year:"numeric"}))} · ${n>0?`in ${n} day${n>1?"s":""}`:n===0?"starts today":`day ${1-n} of ${A.daysBetween(x.start,x.end)+1}`}</div>
-      ${pk.length?`<div class="bar"><i style="width:${pd/pk.length*100}%"></i></div><div class="sub" style="margin-top:4px">${pd}/${pk.length} packed</div>`:""}${trips.length>1?`<div class="sub" style="margin-top:8px">+ ${trips.length-1} more upcoming</div>`:""}`}
-  else $("sTrip").innerHTML=`<div class="stat">No trips planned</div><div class="sub">Create one to plan each day, pack, and split costs with friends.</div>`;
-  /* expenses */
-  const m=t.slice(0,7),M=by["m-"+m]||{},sp=(M.items||[]).reduce((s,x)=>s+(+x.amt||0),0),inc=(M.income||[]).reduce((s,x)=>s+(+x.amt||0),0);
-  let b=null;for(let k=m,i=0;i<36&&b==null;i++){const o=by["m-"+k];if(o&&o.budget!=null&&o.budget!=="")b=+o.budget;const d=A.parse(k+"-01");d.setMonth(d.getMonth()-1);k=A.ymd(d).slice(0,7)}
-  const todaySp=(M.items||[]).filter(x=>x.d===t).reduce((s,x)=>s+(+x.amt||0),0);
-  $("sExp").innerHTML=`<div class="stat">${A.rm(sp)}</div><div class="sub">spent in ${esc(new Date().toLocaleDateString("en-MY",{month:"long"}))}${b?` · budget ${A.rm(b)}`:""}</div>
-    ${b?`<div class="bar"><i style="width:${Math.min(100,sp/b*100)}%;${sp>b?"background:var(--claret)":""}"></i></div>`:""}
-    <ul><li><b>Today</b><span>${A.rm(todaySp)}</span></li>${inc?`<li><b>Balance</b><span class="${inc-sp>=0?"pos":"neg"}">${inc-sp<0?"−":""}${A.rm(Math.abs(inc-sp))}</span></li>`:""}</ul>`;
+/* ---------- day maths ---------- */
+const dn=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/864e5;
+const gap=(a,b)=>Math.round(dn(b)-dn(a));
+const leap=y=>(y%4===0&&y%100!==0)||y%400===0;
+function nextYearly(s,t){let y=+t.slice(0,4);const at=y=>y+"-"+(s.slice(5)==="02-29"&&!leap(y)?"02-28":s.slice(5));let d=at(y);if(d<t)d=at(++y);return {date:d,years:y-+s.slice(0,4)}}
+const ord=n=>{const s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
+const n0=x=>Number(x).toLocaleString("en-MY");
+const inDays=x=>x===0?"Today":x===1?"Tomorrow":`In ${n0(x)} days`;
+
+/* ---------- data ---------- */
+async function coupleData(){
+  const {data:m,error}=await A.sb.from("couple_members").select("list_id,display_name").eq("user_id",A.user.id).limit(1);
+  if(error)throw error;if(!m.length)return {paired:false};
+  const lid=m[0].list_id;
+  const [mem,it,dd]=await Promise.all([A.sb.from("couple_members").select("user_id,display_name").eq("list_id",lid),A.sb.from("couple_items").select("title,category,done,due").eq("list_id",lid),A.sb.from("couple_days").select("title,day,kind,is_main,created_at").eq("list_id",lid).order("created_at")]);
+  return {paired:true,me:m[0].display_name,members:mem.data||[],items:it.data||[],days:dd.error?null:(dd.data||[])};
 }
-async function couple(){try{const {data:m}=await A.sb.from("couple_members").select("list_id").eq("user_id",A.user.id).limit(1);
-  if(!m||!m.length){$("sCouple").innerHTML=`<div class="stat">Share a list</div><div class="sub">Make one to-do list with your partner and tick things off together.</div>`;return}
-  const [mem,it]=await Promise.all([A.sb.from("couple_members").select("user_id,display_name").eq("list_id",m[0].list_id),A.sb.from("couple_items").select("title,category,done,due").eq("list_id",m[0].list_id)]);
-  const open=(it.data||[]).filter(x=>!x.done),c={};open.forEach(x=>c[x.category]=(c[x.category]||0)+1);
-  const names=(mem.data||[]).map(x=>x.display_name).join(" & ");
-  $("sCouple").innerHTML=`<div class="stat">${open.length} to do</div><div class="sub">${esc(names)}${(mem.data||[]).length<2?" · waiting for your partner":""}</div>
-    <ul>${Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>`<li><b>${v}</b><span>${esc(k)}</span></li>`).join("")||`<li><span>All done</span></li>`}</ul>`}
-  catch(e){$("sCouple").innerHTML=`<p class="sub">Couldn't load — check your connection.</p>`}}
-async function refresh(){couple();try{summary(await A.loadPrefix(""))}catch(e){$("sPlan").innerHTML=$("sTrip").innerHTML=$("sExp").innerHTML=`<p class="sub">Couldn't load — check your connection.</p>`}}
-A.ready.then(u=>{$("login").hidden=true;$("home").hidden=false;$("mail").textContent=u.email||"";hello();refresh();
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden){hello();refresh()}})});
+function setBar(id,frac,col){const b=$(id);if(frac==null){b.hidden=true;return}b.hidden=false;b.firstElementChild.style.width=Math.max(0,Math.min(100,frac*100))+"%";if(col)b.firstElementChild.style.background=col}
+
+function render(rows,cp){
+  const t=A.today(),by={};(rows||[]).forEach(r=>by[r.key]=r.data);
+  const h=new Date().getHours(),name=cp&&cp.me?", "+cp.me:"";
+  $("greet").textContent=(h<12?"Good morning":h<18?"Good afternoon":"Good evening")+name;
+  $("today").textContent=new Date().toLocaleDateString("en-MY",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+" · Here's your overview for today.";
+  $("av").textContent=((cp&&cp.me)||A.user.email||"?").trim().charAt(0).toUpperCase();
+  $("copy").textContent="© "+new Date().getFullYear()+" My Daily Apps";
+  /* planner */
+  if(rows){
+    const tasks=((by.planner||{}).tasks)||[],todays=tasks.filter(x=>A.occurs(x,t)),od=tasks.filter(x=>A.overdue(x,t)),done=todays.filter(x=>A.isDone(x,t)).length,open=todays.length-done;
+    $("kTask").textContent=todays.length?`${open} open`:"0";
+    $("kTaskS").innerHTML=todays.length?`${done} of ${todays.length} done${od.length?` · <span style="color:var(--claret)">${od.length} overdue</span>`:""}`:(od.length?`<span style="color:var(--claret)">${od.length} overdue</span>`:"Nothing planned today");
+    setBar("kTaskB",todays.length?done/todays.length:null);
+    $("sPlan").textContent=tasks.length?`${open} open today · ${done} done${od.length?` · ${od.length} overdue`:""}`:"Plan your day — add today's tasks";
+    const ag=[...od.map(x=>({x,late:true})),...todays.sort((a,b)=>(a.time||"99")<(b.time||"99")?-1:1).map(x=>({x,late:false}))].slice(0,8);
+    $("agenda").innerHTML=ag.length?`<ul class="rows">${ag.map(({x,late})=>{const d=!late&&A.isDone(x,t);
+      return `<li><span class="t">${late?esc(A.fmt(x.date,{day:"numeric",month:"short"})):esc(x.time?A.t12(x.time):"All day")}</span><span class="n">${esc(x.title)}${(x.rep||"none")!=="none"?`<small>${esc(A.REP[x.rep])}</small>`:""}</span>${late?`<span class="tagp late">Overdue</span>`:d?`<span class="tagp ok">Done</span>`:x.imp?`<span class="tagp imp">Important</span>`:`<span class="tagp soon">Open</span>`}</li>`}).join("")}</ul>`
+      :`<p class="none">No tasks scheduled for today. <a href="planner.html">Add a task</a></p>`;
+    /* expenses */
+    const m=t.slice(0,7),M=by["m-"+m]||{},sp=(M.items||[]).reduce((s,x)=>s+(+x.amt||0),0),inc=(M.income||[]).reduce((s,x)=>s+(+x.amt||0),0);
+    let b=null;for(let k=m,i=0;i<36&&b==null;i++){const o=by["m-"+k];if(o&&o.budget!=null&&o.budget!=="")b=+o.budget;const d=A.parse(k+"-01");d.setMonth(d.getMonth()-1);k=A.ymd(d).slice(0,7)}
+    $("kSpend").textContent=A.rm(sp);
+    $("kSpendS").innerHTML=b?`${Math.round(sp/b*100)}% of ${A.rm(b)} budget`:(inc?`Income ${A.rm(inc)}`:"No budget set");
+    setBar("kSpendB",b?sp/b:null,b&&sp>b?"var(--claret)":null);
+    $("sExp").textContent=`${A.rm(sp)} spent in ${new Date().toLocaleDateString("en-MY",{month:"long"})}${b?` · ${A.rm(Math.max(0,b-sp))} left in budget`:""}${inc?` · balance ${inc-sp<0?"−":""}${A.rm(Math.abs(inc-sp))}`:""}`;
+    /* trips */
+    var trips=rows.filter(r=>r.key.startsWith("trip-")).map(r=>r.data).filter(x=>x&&x.end>=t).sort((a,b)=>a.start<b.start?-1:1);
+    if(trips.length){const x=trips[0],n=A.daysBetween(t,x.start);
+      $("kTrip").textContent=x.name;$("kTripS").textContent=n>0?`${inDays(n)} · ${A.fmt(x.start,{day:"numeric",month:"short"})}`:n===0?"Starts today":`Day ${1-n} of ${A.daysBetween(x.start,x.end)+1}`;
+      $("sTrip").textContent=`${x.name} · ${n>0?inDays(n).toLowerCase():n===0?"starts today":"happening now"}${trips.length>1?` · ${trips.length-1} more planned`:""}`}
+    else{$("kTrip").textContent="None";$("kTripS").textContent="No upcoming trips";$("sTrip").textContent="No upcoming trips — plan one"}
+  }else{["kTaskS","kSpendS","kTripS"].forEach(id=>$(id).textContent="Couldn't load");}
+  /* couple: list + days */
+  const up=[];
+  if(rows)(trips||[]).forEach(x=>{if(x.start>=t)up.push({date:x.start,title:`Trip: ${x.name}`,sub:x.dest||"Trips"})});
+  if(cp&&cp.paired){
+    const open=cp.items.filter(x=>!x.done),names=cp.members.map(x=>x.display_name).join(" & ");
+    $("kList").textContent=`${open.length} open`;$("kListS").textContent=names+(cp.members.length<2?" · waiting for partner":"");
+    $("sCouple").textContent=`${open.length} open · ${cp.items.length-open.length} done · ${names}`;
+    open.filter(x=>x.due&&x.due>=t).forEach(x=>up.push({date:x.due,title:x.title,sub:`Our list · ${x.category}`}));
+    if(cp.days===null){$("kDays").textContent="Set up";$("kDaysS").textContent="Open Our days";$("sDays").textContent="Count the days since your first date"}
+    else{const main=cp.days.find(x=>x.is_main);
+      if(main){const k=gap(main.day,t);$("kDays").textContent=k>=0?`${n0(k)} days`:`In ${n0(-k)} days`;$("kDaysS").textContent=`since ${A.fmt(main.day,{day:"numeric",month:"short",year:"numeric"})}`;
+        $("sDays").textContent=`Together ${n0(Math.max(0,k))} days · ${cp.days.length-1} other date${cp.days.length===2?"":"s"}`;
+        if(k>=0){const ny=nextYearly(main.day,t);if(ny.years>0)up.push({date:ny.date,title:`${ord(ny.years)} anniversary`,sub:main.title});
+          const nx=(Math.floor(k/100)+1)*100;up.push({date:A.addDays(main.day,nx),title:`${n0(nx)} days together`,sub:main.title})}
+        else up.push({date:main.day,title:main.title,sub:"Day 1"})}
+      else{$("kDays").textContent="–";$("kDaysS").textContent="Add your first date";$("sDays").textContent="Count the days since your first date"}
+      cp.days.filter(x=>!x.is_main).forEach(x=>{if(x.kind==="until"&&x.day>=t)up.push({date:x.day,title:x.title,sub:"Countdown"});
+        if(x.kind==="yearly"){const ny=nextYearly(x.day,t);up.push({date:ny.date,title:x.title,sub:ny.years>0?`${ny.years} year${ny.years>1?"s":""}`:"Every year"})}})}
+  }else if(cp){$("kList").textContent="–";$("kListS").textContent="Not set up yet";$("sCouple").textContent="Create a shared list or join your partner's";
+    $("kDays").textContent="–";$("kDaysS").textContent="Pair in Our list first";$("sDays").textContent="Count the days since your first date"}
+  else{["kListS","kDaysS"].forEach(id=>$(id).textContent="Couldn't load")}
+  const soon=up.filter(x=>gap(t,x.date)<=366).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).slice(0,7);
+  $("upcoming").innerHTML=soon.length?`<ul class="rows">${soon.map(x=>{const g=gap(t,x.date),d=A.parse(x.date);
+    return `<li><span class="dbadge"><b>${d.getDate()}</b><span>${esc(d.toLocaleDateString("en-MY",{month:"short"}))}</span></span><span class="n">${esc(x.title)}<small>${esc(x.sub)}</small></span><span class="tagp ${g<=7?"late":"soon"}">${esc(inDays(g))}</span></li>`}).join("")}</ul>`
+    :`<p class="none">Nothing coming up yet. Add anniversaries and countdowns in <a href="days.html">Our days</a>.</p>`;
+}
+async function refresh(){const [rows,cp]=await Promise.all([A.loadPrefix("").catch(()=>null),coupleData().catch(()=>null)]);render(rows,cp)}
+A.ready.then(u=>{$("login").hidden=true;$("hdr").hidden=false;$("home").hidden=false;$("mail").textContent=u.email||"";refresh();
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()})});
 }
 </script>
 </body>

@@ -3,14 +3,14 @@
    VOICE: warm, playful, gentle. IDEA: a pastel sticker notebook — rounded cards, doodles in the margins.
    COLOUR: blush ground, plum ink; pink = planner, sky = trips, lavender = our list, mint = money.
    TYPE: Fredoka headings, Nunito text. */
-:root{color-scheme:light dark;
+:root{color-scheme:light;
   --bg:light-dark(#fff4f7,#1d1726);--card:light-dark(#ffffff,#29213a);--ink:light-dark(#3b2a4a,#f6eefc);
   --mute:light-dark(#86708f,#bfb0cc);--line:light-dark(#f5d6e2,#43375a);--field:light-dark(#fffafc,#211a2e);
   --teal:light-dark(#1f8a73,#6fd6bd);--claret:light-dark(#c2416b,#ff8fb3);--blue:light-dark(#2f7db3,#8cc8f0);
   --plum:light-dark(#7b5bb8,#c6aef2);--onc:light-dark(#fff,#1d1726);--onteal:light-dark(#fff,#1d1726);
   --shadow:0 10px 30px light-dark(rgba(214,110,150,.14),rgba(0,0,0,.35));--pat:.42}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--pat:.16}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--pat:.16}}
+/* always bright: ignore the phone's dark mode */
+:root,:root[data-theme]{color-scheme:light}
 
 body{font-family:"Nunito",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:var(--pat);
