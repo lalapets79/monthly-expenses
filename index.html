@@ -236,14 +236,17 @@ async function coupleData(){
   if(error)throw error;if(!m.length)return {paired:false};
   const lid=m[0].list_id;
   const [mem,it,dd]=await Promise.all([A.sb.from("couple_members").select("user_id,display_name").eq("list_id",lid),A.sb.from("couple_items").select("title,category,done,due").eq("list_id",lid),A.sb.from("couple_days").select("title,day,kind,is_main,created_at").eq("list_id",lid).order("created_at")]);
-  const members=mem.data||[],pt=members.find(x=>x.user_id!==A.user.id);let pday=null;
-  if(pt){try{const r=await A.sb.rpc("partner_day",{partner:pt.user_id,d:A.today()});if(r&&!r.error)pday=r.data}catch(e){}}
-  return {paired:true,me:m[0].display_name,members,partner:pt||null,pday,items:it.data||[],days:dd.error?null:(dd.data||[])};
+  const members=mem.data||[],pt=members.find(x=>x.user_id!==A.user.id);
+  return {paired:true,me:m[0].display_name,members,partner:pt||null,items:it.data||[],days:dd.error?null:(dd.data||[])};
 }
 function setBar(id,frac,col){const b=$(id);if(frac==null){b.hidden=true;return}b.hidden=false;b.firstElementChild.style.width=Math.max(0,Math.min(100,frac*100))+"%";if(col)b.firstElementChild.style.background=col}
 
-function render(rows,cp,st){
+function render(rows,cp,st,pt){
   const t=A.today(),by={};(rows||[]).forEach(r=>by[r.key]=r.data);
+  /* planner tasks live in their own table (one row each); anything not moved yet is still in the old record */
+  const own=(pt||[]).filter(r=>r.owner===A.user.id).map(r=>r.data),oid=new Set(own.map(x=>x.id));
+  const myTasks=[...own,...(((by.planner||{}).tasks)||[]).filter(x=>x&&!oid.has(x.id))];
+  const steps=x=>{const s=x.subs||[];if(!s.length)return"";const r=(x.rep||"none")!=="none";return `${s.filter(y=>r?(y.doneDates||[]).includes(t):y.done).length}/${s.length} steps`};
   const h=new Date().getHours(),name=cp&&cp.me?", "+cp.me:"";
   $("greet").textContent=(h<12?"Good morning":h<18?"Good afternoon":"Good evening")+name;
   $("today").textContent=new Date().toLocaleDateString("en-MY",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+" · Here's your overview for today.";
@@ -251,14 +254,14 @@ function render(rows,cp,st){
   $("copy").textContent="© "+new Date().getFullYear()+" My Daily Apps";
   /* planner */
   if(rows){
-    const tasks=((by.planner||{}).tasks)||[],todays=tasks.filter(x=>A.occurs(x,t)),od=tasks.filter(x=>A.overdue(x,t)),done=todays.filter(x=>A.isDone(x,t)).length,open=todays.length-done;
+    const tasks=myTasks,todays=tasks.filter(x=>A.occurs(x,t)),od=tasks.filter(x=>A.overdue(x,t)),done=todays.filter(x=>A.isDone(x,t)).length,open=todays.length-done;
     $("kTask").textContent=todays.length?`${open} open`:"0";
     $("kTaskS").innerHTML=todays.length?`${done} of ${todays.length} done${od.length?` · <span style="color:var(--claret)">${od.length} overdue</span>`:""}`:(od.length?`<span style="color:var(--claret)">${od.length} overdue</span>`:"Nothing planned today");
     setBar("kTaskB",todays.length?done/todays.length:null);
     $("sPlan").textContent=tasks.length?`${open} open today · ${done} done${od.length?` · ${od.length} overdue`:""}`:"Plan your day — add today's tasks";
     const ag=[...od.map(x=>({x,late:true})),...todays.sort((a,b)=>(a.time||"99")<(b.time||"99")?-1:1).map(x=>({x,late:false}))].slice(0,8);
     $("agenda").innerHTML=ag.length?`<ul class="rows">${ag.map(({x,late})=>{const d=!late&&A.isDone(x,t);
-      return `<li><span class="t">${late?esc(A.fmt(x.date,{day:"numeric",month:"short"})):esc(x.time?A.t12(x.time):"All day")}</span><span class="n">${esc(x.title)}${(x.rep||"none")!=="none"?`<small>${esc(A.REP[x.rep])}</small>`:""}</span>${late?`<span class="tagp late">Overdue</span>`:d?`<span class="tagp ok">Done</span>`:x.imp?`<span class="tagp imp">Important</span>`:`<span class="tagp soon">Open</span>`}</li>`}).join("")}</ul>`
+      return `<li><span class="t">${late?esc(A.fmt(x.date,{day:"numeric",month:"short"})):esc(x.time?A.t12(x.time):"All day")}</span><span class="n">${esc(x.title)}${(x.rep||"none")!=="none"||steps(x)?`<small>${esc([(x.rep||"none")!=="none"?A.REP[x.rep]:"",steps(x)].filter(Boolean).join(" · "))}</small>`:""}</span>${late?`<span class="tagp late">Overdue</span>`:d?`<span class="tagp ok">Done</span>`:x.imp?`<span class="tagp imp">Important</span>`:`<span class="tagp soon">Open</span>`}</li>`}).join("")}</ul>`
       :`<p class="none">No tasks scheduled for today. <a href="planner.html">Add a task</a></p>`;
     /* expenses */
     const m=t.slice(0,7),M=by["m-"+m]||{},sp=(M.items||[]).reduce((s,x)=>s+(+x.amt||0),0),inc=(M.income||[]).reduce((s,x)=>s+(+x.amt||0),0);
@@ -275,10 +278,10 @@ function render(rows,cp,st){
       $("sTrip").textContent=`${x.name} · ${n>0?inDays(n).toLowerCase():n===0?"starts today":"happening now"}${trips.length>1?` · ${trips.length-1} more planned`:""}`}
     else{$("kTrip").textContent="None";$("kTripS").textContent="No upcoming trips";$("sTrip").textContent="No upcoming trips — plan one"}
   }else{["kTaskS","kSpendS","kTripS"].forEach(id=>$(id).textContent="Couldn't load");}
-  /* partner's day (view only) */
+  /* partner's day */
   const pd=$("pday");
-  if(cp&&cp.partner&&cp.pday){const n=cp.partner.display_name||"Partner",ts=cp.pday.tasks||[],dn=ts.filter(x=>x.done).length;
-    pd.innerHTML=`<span class="dot"></span><span><b>${esc(n)}'s day</b> <span class="s">· ${ts.length?`${dn} of ${ts.length} done`:cp.pday.found?"nothing planned":"not using the planner yet"}</span></span><span class="kbar">${ts.length?`<i style="width:${dn/ts.length*100}%;background:var(--c-couple)"></i>`:""}</span><a href="planner.html#partner">View</a>`;pd.hidden=false}
+  if(cp&&cp.partner&&pt){const n=cp.partner.display_name||"Partner",ts=pt.filter(r=>r.owner===cp.partner.user_id).map(r=>r.data).filter(x=>A.occurs(x,t)),dn=ts.filter(x=>A.isDone(x,t)).length;
+    pd.innerHTML=`<span class="dot"></span><span><b>${esc(n)}'s day</b> <span class="s">· ${ts.length?`${dn} of ${ts.length} done`:"nothing planned"}</span></span><span class="kbar">${ts.length?`<i style="width:${dn/ts.length*100}%;background:var(--c-couple)"></i>`:""}</span><a href="planner.html#partner">Open</a>`;pd.hidden=false}
   else pd.hidden=true;
   /* couple: list + days */
   const up=[];
@@ -306,8 +309,9 @@ function render(rows,cp,st){
     return `<li><span class="dbadge"><b>${d.getDate()}</b><span>${esc(d.toLocaleDateString("en-MY",{month:"short"}))}</span></span><span class="n">${esc(x.title)}<small>${esc(x.sub)}</small></span><span class="tagp ${g<=7?"late":"soon"}">${esc(inDays(g))}</span></li>`}).join("")}</ul>`
     :`<p class="none">Nothing coming up yet. Add anniversaries and countdowns in <a href="days.html">Our days</a>.</p>`;
 }
-async function refresh(){const [rows,cp,st]=await Promise.all([A.loadPrefix("").catch(()=>null),coupleData().catch(()=>null),
-  (async()=>{const r=await A.sb.from("trips").select("data");return r.error?null:r.data.map(x=>x.data)})().catch(()=>null)]);render(rows,cp,st)}
+async function refresh(){const q=async(tb,cols)=>{const r=await A.sb.from(tb).select(cols);return r.error?null:r.data};
+  const [rows,cp,st,pt]=await Promise.all([A.loadPrefix("").catch(()=>null),coupleData().catch(()=>null),q("trips","data").then(d=>d&&d.map(x=>x.data)).catch(()=>null),q("planner_tasks","owner,data").catch(()=>null)]);
+  render(rows,cp,st,pt)}
 A.ready.then(u=>{$("login").hidden=true;$("hdr").hidden=false;$("home").hidden=false;$("mail").textContent=u.email||"";refresh();
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()})});
 }
