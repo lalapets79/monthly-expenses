@@ -77,6 +77,10 @@ button{border-radius:8px}
 .dbadge{width:48px;text-align:center;border:1px solid var(--line);border-radius:8px;overflow:hidden;line-height:1.1}
 .dbadge b{display:block;font-size:17px;padding:5px 0 3px}.dbadge span{display:block;font-size:11px;background:#f3f5f9;color:var(--mute);padding:2px 0}
 .none{padding:22px 18px;color:var(--mute);font-size:14px;margin:0}.none a{color:var(--blue);font-weight:600}
+.pday{display:grid;grid-template-columns:auto minmax(0,1fr) 90px auto;gap:10px;align-items:center;padding:12px 18px;border-top:1px solid var(--line);background:#f8fafc;border-radius:0 0 10px 10px;font-size:14px}
+.pday .dot{width:10px;height:10px;border-radius:50%;background:var(--c-couple)}.pday .s{color:var(--mute)}.pday b{color:var(--ink)}
+.pday .kbar{margin:0}.pday a{color:var(--blue);font-weight:600;text-decoration:none;font-size:13px}
+@media(max-width:520px){.pday{grid-template-columns:auto minmax(0,1fr) auto}.pday .kbar{display:none}}
 .foot{color:var(--mute);font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding-top:16px;padding-bottom:28px}
 /* login */
 .login{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--bg)}
@@ -174,7 +178,7 @@ button{border-radius:8px}
   </section>
 
   <section class="wrap cols">
-    <div class="panel"><div class="ph"><h2>Today's agenda</h2><a href="planner.html">Open planner</a></div><div id="agenda"><p class="none">Loading…</p></div></div>
+    <div class="panel"><div class="ph"><h2>Today's agenda</h2><a href="planner.html">Open planner</a></div><div id="agenda"><p class="none">Loading…</p></div><div class="pday" id="pday" hidden></div></div>
     <div class="panel"><div class="ph"><h2>Coming up</h2><a href="days.html">Open Our days</a></div><div id="upcoming"><p class="none">Loading…</p></div></div>
   </section>
 
@@ -232,11 +236,13 @@ async function coupleData(){
   if(error)throw error;if(!m.length)return {paired:false};
   const lid=m[0].list_id;
   const [mem,it,dd]=await Promise.all([A.sb.from("couple_members").select("user_id,display_name").eq("list_id",lid),A.sb.from("couple_items").select("title,category,done,due").eq("list_id",lid),A.sb.from("couple_days").select("title,day,kind,is_main,created_at").eq("list_id",lid).order("created_at")]);
-  return {paired:true,me:m[0].display_name,members:mem.data||[],items:it.data||[],days:dd.error?null:(dd.data||[])};
+  const members=mem.data||[],pt=members.find(x=>x.user_id!==A.user.id);let pday=null;
+  if(pt){try{const r=await A.sb.rpc("partner_day",{partner:pt.user_id,d:A.today()});if(r&&!r.error)pday=r.data}catch(e){}}
+  return {paired:true,me:m[0].display_name,members,partner:pt||null,pday,items:it.data||[],days:dd.error?null:(dd.data||[])};
 }
 function setBar(id,frac,col){const b=$(id);if(frac==null){b.hidden=true;return}b.hidden=false;b.firstElementChild.style.width=Math.max(0,Math.min(100,frac*100))+"%";if(col)b.firstElementChild.style.background=col}
 
-function render(rows,cp){
+function render(rows,cp,st){
   const t=A.today(),by={};(rows||[]).forEach(r=>by[r.key]=r.data);
   const h=new Date().getHours(),name=cp&&cp.me?", "+cp.me:"";
   $("greet").textContent=(h<12?"Good morning":h<18?"Good afternoon":"Good evening")+name;
@@ -262,12 +268,18 @@ function render(rows,cp){
     setBar("kSpendB",b?sp/b:null,b&&sp>b?"var(--claret)":null);
     $("sExp").textContent=`${A.rm(sp)} spent in ${new Date().toLocaleDateString("en-MY",{month:"long"})}${b?` · ${A.rm(Math.max(0,b-sp))} left in budget`:""}${inc?` · balance ${inc-sp<0?"−":""}${A.rm(Math.abs(inc-sp))}`:""}`;
     /* trips */
-    var trips=rows.filter(r=>r.key.startsWith("trip-")).map(r=>r.data).filter(x=>x&&x.end>=t).sort((a,b)=>a.start<b.start?-1:1);
+    const ids=new Set((st||[]).map(x=>x&&x.id));
+    var trips=[...(st||[]),...rows.filter(r=>r.key.startsWith("trip-")).map(r=>r.data).filter(x=>x&&!ids.has(x.id))].filter(x=>x&&x.end>=t).sort((a,b)=>a.start<b.start?-1:1);
     if(trips.length){const x=trips[0],n=A.daysBetween(t,x.start);
       $("kTrip").textContent=x.name;$("kTripS").textContent=n>0?`${inDays(n)} · ${A.fmt(x.start,{day:"numeric",month:"short"})}`:n===0?"Starts today":`Day ${1-n} of ${A.daysBetween(x.start,x.end)+1}`;
       $("sTrip").textContent=`${x.name} · ${n>0?inDays(n).toLowerCase():n===0?"starts today":"happening now"}${trips.length>1?` · ${trips.length-1} more planned`:""}`}
     else{$("kTrip").textContent="None";$("kTripS").textContent="No upcoming trips";$("sTrip").textContent="No upcoming trips — plan one"}
   }else{["kTaskS","kSpendS","kTripS"].forEach(id=>$(id).textContent="Couldn't load");}
+  /* partner's day (view only) */
+  const pd=$("pday");
+  if(cp&&cp.partner&&cp.pday){const n=cp.partner.display_name||"Partner",ts=cp.pday.tasks||[],dn=ts.filter(x=>x.done).length;
+    pd.innerHTML=`<span class="dot"></span><span><b>${esc(n)}'s day</b> <span class="s">· ${ts.length?`${dn} of ${ts.length} done`:cp.pday.found?"nothing planned":"not using the planner yet"}</span></span><span class="kbar">${ts.length?`<i style="width:${dn/ts.length*100}%;background:var(--c-couple)"></i>`:""}</span><a href="planner.html#partner">View</a>`;pd.hidden=false}
+  else pd.hidden=true;
   /* couple: list + days */
   const up=[];
   if(rows)(trips||[]).forEach(x=>{if(x.start>=t)up.push({date:x.start,title:`Trip: ${x.name}`,sub:x.dest||"Trips"})});
@@ -294,7 +306,8 @@ function render(rows,cp){
     return `<li><span class="dbadge"><b>${d.getDate()}</b><span>${esc(d.toLocaleDateString("en-MY",{month:"short"}))}</span></span><span class="n">${esc(x.title)}<small>${esc(x.sub)}</small></span><span class="tagp ${g<=7?"late":"soon"}">${esc(inDays(g))}</span></li>`}).join("")}</ul>`
     :`<p class="none">Nothing coming up yet. Add anniversaries and countdowns in <a href="days.html">Our days</a>.</p>`;
 }
-async function refresh(){const [rows,cp]=await Promise.all([A.loadPrefix("").catch(()=>null),coupleData().catch(()=>null)]);render(rows,cp)}
+async function refresh(){const [rows,cp,st]=await Promise.all([A.loadPrefix("").catch(()=>null),coupleData().catch(()=>null),
+  (async()=>{const r=await A.sb.from("trips").select("data");return r.error?null:r.data.map(x=>x.data)})().catch(()=>null)]);render(rows,cp,st)}
 A.ready.then(u=>{$("login").hidden=true;$("hdr").hidden=false;$("home").hidden=false;$("mail").textContent=u.email||"";refresh();
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()})});
 }

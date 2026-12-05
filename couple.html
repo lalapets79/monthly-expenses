@@ -241,6 +241,7 @@ $("sName").addEventListener("change",async()=>{const v=$("sName").value.trim().s
   const {error}=await sb.from("couple_lists").update({name:v}).eq("id",L.id);if(error)return A.toast(errMsg(error),null);L.name=v;render()});
 let leaveArm=false;
 $("leave").onclick=async()=>{if(!leaveArm){leaveArm=true;$("leave").textContent=members.length>1?"Tap again to leave (your partner keeps the list)":"Tap again to leave (the list will be lost)";setTimeout(()=>{leaveArm=false;$("leave").textContent="Leave this list"},5000);return}
+  await sb.from("trips").update({list_id:null}).eq("list_id",L.id).eq("owner",me.id); /* trips you added go with you */
   const {error}=await sb.from("couple_members").delete().eq("list_id",L.id).eq("user_id",me.id);if(error)return A.toast(errMsg(error),null);
   if(members.length<=1&&L.created_by===me.id)await sb.from("couple_lists").delete().eq("id",L.id);
   leaveArm=false;$("leave").textContent="Leave this list";L=null;await load()};

@@ -36,6 +36,9 @@
 .pk.done span{color:var(--mute);text-decoration:line-through}
 .bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:6px 0 14px}.bar i{display:block;height:100%;background:var(--blue)}
 .row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chkrow{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:600}
+.claim{margin-bottom:18px;border-color:color-mix(in srgb,var(--blue) 45%,var(--line))}.claim h3{margin-bottom:4px}.claim p{margin:0}
+.you{font-weight:500;color:var(--mute)}
 @media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.form{grid-template-columns:minmax(0,1fr)}.dayadd{grid-template-columns:96px minmax(0,1fr)}.dayadd button{grid-column:1/-1}}
 </style>
@@ -45,14 +48,15 @@
 <script src="app.js"></script>
 <main class="band" id="app" hidden>
   <section id="listView">
-    <div class="head"><div><h1>Trips</h1><p>Plan each day, pack, and split costs with friends.</p></div><button class="pri" id="newBtn">+ New trip</button></div>
+    <div class="head"><div><h1>Trips</h1><p id="lsub">Plan each day, pack, and split costs with friends.</p></div><button class="pri" id="newBtn">+ New trip</button></div>
     <form class="card form" id="newForm" hidden novalidate>
       <h2 class="full">New trip</h2>
       <label>Trip name<input id="nName" maxlength="60" placeholder="e.g. Nha Trang"></label>
       <label>Destination<input id="nDest" maxlength="60" placeholder="e.g. Vietnam"></label>
       <label>First day<input id="nStart" type="date"></label>
       <label>Last day<input id="nEnd" type="date"></label>
-      <label class="full">Who's coming besides you? (comma separated)<input id="nPeople" maxlength="200" placeholder="e.g. Ziheng, Jiejie"></label>
+      <label class="full chkrow" id="nWithW" hidden><input type="checkbox" class="chk" id="nWith" checked style="margin:0"><span id="nWithL">My partner is coming too</span></label>
+      <label class="full"><span id="nPeopleL">Who's coming besides you? (comma separated)</span><input id="nPeople" maxlength="200" placeholder="e.g. Ziheng, Jiejie"></label>
       <label>Local currency (optional)<input id="nCur" maxlength="5" placeholder="e.g. VND" autocapitalize="characters"></label>
       <label>1 RM = how much of it?<input id="nRate" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 5600"></label>
       <p class="err full" id="nErr"></p>
@@ -93,16 +97,67 @@
 {
 const A=App,$=A.$,esc=A.esc;
 A.topbar("trips");
-let trips={},openId=null,tab="plan";
+let trips={},bases={},dirty=new Set(),busy=new Set(),openId=null,tab="plan";
+let me=null,lid=null,names={},partner=null,myName="Me",sentMap={},coupleOk=false;
 const T=()=>A.today();
 const r2=n=>Math.round(n*100)/100;
-const key=id=>"trip-"+id;
-const save=t=>A.save(key(t.id),t);
-const norm=t=>{t.people=t.people&&t.people.length?t.people:[{id:"me",name:"Me"}];["plan","exp","paid","packing"].forEach(k=>t[k]=t[k]||[]);return t};
-const pname=(t,id)=>(t.people.find(p=>p.id===id)||{name:"Someone"}).name;
+const norm=t=>{t.people=Array.isArray(t.people)&&t.people.length?t.people:[{id:"me",name:"Me"}];["plan","exp","paid","packing"].forEach(k=>t[k]=Array.isArray(t[k])?t[k]:[]);return t};
+const label=p=>(p.uid&&names[p.uid])||p.name||"Someone";
+const pname=(t,id)=>{const p=t.people.find(x=>x.id===id);return p?label(p):"Someone"};
+const meP=t=>t.people.find(p=>p.uid&&p.uid===me);
 const dates=t=>{const n=Math.min(60,Math.max(0,A.daysBetween(t.start,t.end)));return Array.from({length:n+1},(_,i)=>A.addDays(t.start,i))};
 function status(t){const d=T();if(d<t.start){const n=A.daysBetween(d,t.start);return n===1?"Tomorrow":`In ${n} days`}if(d<=t.end)return `Happening now · day ${A.daysBetween(t.start,d)+1} of ${A.daysBetween(t.start,t.end)+1}`;return "Ended"}
 const range=t=>`${A.fmt(t.start,{day:"numeric",month:"short"})} – ${A.fmt(t.end,{day:"numeric",month:"short",year:"numeric"})}`;
+
+/* ---------- storage: one row per trip in the "trips" table (shared with your partner when you're paired) ---------- */
+const CK=()=>"cache-"+me+"-trips-v2";
+function cacheSave(){try{localStorage.setItem(CK(),JSON.stringify({trips,bases,dirty:[...new Set([...dirty,...busy])]}))}catch(e){}}
+function cacheLoad(){try{const c=JSON.parse(localStorage.getItem(CK())||"null");
+  if(c){Object.values(c.trips||{}).forEach(t=>{if(t&&t.id)trips[t.id]=norm(t)});bases=c.bases||{};(c.dirty||[]).forEach(id=>{if(trips[id])dirty.add(id)});return}
+  Object.keys(localStorage).filter(k=>k.startsWith("cache-"+me+"-trip-")).forEach(k=>{const v=JSON.parse(localStorage.getItem(k));if(v&&v.id)trips[v.id]=norm(v)})}catch(e){}}
+/* Two people can edit the same trip, even offline: merge my changes onto the latest saved version, item by item. */
+const LISTS=["people","plan","exp","paid","packing"],J=JSON.stringify;
+function merge3(b,l,s){
+  b=b||{};const out=A.clone(s);
+  Object.keys(l).forEach(k=>{if(!LISTS.includes(k)&&J(l[k])!==J(b[k]))out[k]=A.clone(l[k])});
+  Object.keys(b).forEach(k=>{if(!LISTS.includes(k)&&!(k in l))delete out[k]});
+  LISTS.forEach(k=>{const bm=new Map((b[k]||[]).map(x=>[x.id,x])),lm=new Map((l[k]||[]).map(x=>[x.id,x]));
+    const arr=(s[k]||[]).filter(x=>!(bm.has(x.id)&&!lm.has(x.id))).map(x=>{const lx=lm.get(x.id),bx=bm.get(x.id);return lx&&bx&&J(lx)!==J(bx)?A.clone(lx):x});
+    (l[k]||[]).forEach(x=>{if(!bm.has(x.id)&&!arr.some(y=>y.id===x.id))arr.push(A.clone(x))});out[k]=arr});
+  return out}
+function setBase(id,r){const b=bases[id];if(!b||r.rev>=b.rev)bases[id]={data:r.data,rev:r.rev,owner:r.owner||(b&&b.owner)||me,list_id:r.list_id!==undefined?r.list_id:(b?b.list_id:lid)}}
+function take(r){/* a newer saved version arrived: keep any unsaved changes of mine on top of it */
+  const b=bases[r.id];if(b&&r.rev<=b.rev){b.list_id=r.list_id;b.owner=r.owner||b.owner;return false}
+  trips[r.id]=trips[r.id]&&(dirty.has(r.id)||busy.has(r.id))?norm(merge3(b?b.data:r.data,trips[r.id],r.data)):norm(A.clone(r.data));
+  setBase(r.id,r);return true}
+function goneRemote(id){const t=trips[id];delete trips[id];delete bases[id];dirty.delete(id);cacheSave();
+  if(t){if(openId===id)location.hash="";rerender();A.toast(`“${t.name}” was deleted`,null)}}
+let ft,rt;
+function setSave(x){const e=$("saveState");if(e)e.textContent=x}
+function save(t){trips[t.id]=t;dirty.add(t.id);cacheSave();setSave("Saving…");clearTimeout(ft);ft=setTimeout(flush,400)}
+async function flush(){
+  for(const id of [...dirty].filter(x=>!busy.has(x))){
+    dirty.delete(id);busy.add(id);let ok=false;try{ok=await push(id)}catch(e){}
+    busy.delete(id);
+    if(!ok){dirty.add(id);cacheSave();setSave("Offline — will retry");clearTimeout(rt);rt=setTimeout(flush,5000);return}}
+  cacheSave();
+  if([...dirty].some(x=>!busy.has(x)))return flush();
+  if(!dirty.size&&!busy.size)setSave("Saved")}
+async function push(id){
+  for(let n=0;n<6;n++){
+    const t=trips[id];if(!t)return true;
+    const snap=A.clone(t),b=bases[id],now=new Date().toISOString();
+    if(!b){const {error}=await A.sb.from("trips").insert({id,list_id:lid,data:snap,rev:1,updated_at:now,updated_by:me});
+      if(!error){setBase(id,{data:snap,rev:1,owner:me,list_id:lid});return true}
+      if(error.code!=="23505")throw error}
+    else{const {data,error}=await A.sb.from("trips").update({data:snap,rev:b.rev+1,updated_at:now,updated_by:me}).eq("id",id).eq("rev",b.rev).select("rev");
+      if(error)throw error;if(data&&data.length){setBase(id,{data:snap,rev:b.rev+1});return true}}
+    /* someone saved first: fetch their version, put my changes on top, try again */
+    const {data:cur,error}=await A.sb.from("trips").select("id,owner,list_id,data,rev").eq("id",id).maybeSingle();if(error)throw error;
+    if(!cur){if(b){goneRemote(id);return true}continue}
+    if(take(cur)){cacheSave();rerender()}else if(!bases[id])setBase(id,cur)}
+  throw new Error("Too many save conflicts")}
+window.addEventListener("beforeunload",e=>{if(dirty.size||busy.size){flush();e.preventDefault()}});
 
 /* ---------- money maths (everything converted to RM) ---------- */
 const toRM=(t,e)=>e.cur&&e.cur!=="MYR"?(t.rate>0?e.amt/t.rate:0):e.amt;
@@ -120,12 +175,15 @@ function money(t){
 /* ---------- list view ---------- */
 function renderList(){
   const all=Object.values(trips).sort((a,b)=>a.start<b.start?-1:1),d=T(),up=all.filter(t=>t.end>=d),past=all.filter(t=>t.end<d).reverse();
-  const card=t=>{const m=money(t);return `<a class="tc${t.end<d?" past":""}" href="#trip-${esc(t.id)}" style="text-decoration:none"><span class="st">${esc(status(t))}</span><h3>${esc(t.name)}</h3><span class="muted small">${esc([t.dest,range(t)].filter(Boolean).join(" · "))}</span><span class="small">${t.people.length} ${t.people.length===1?"person":"people"} · ${A.rm(m.total)} spent</span></a>`};
+  $("lsub").textContent=partner?`Shared with ${partner.name} — plan each day, pack, and split costs together.`:"Plan each day, pack, and split costs with friends.";
+  const card=t=>{const m=money(t),b=bases[t.id],by=b&&b.owner&&b.owner!==me?` · added by ${names[b.owner]||"your partner"}`:"";
+    return `<a class="tc${t.end<d?" past":""}" href="#trip-${esc(t.id)}" style="text-decoration:none"><span class="st">${esc(status(t))}</span><h3>${esc(t.name)}</h3><span class="muted small">${esc([t.dest,range(t)].filter(Boolean).join(" · "))}</span><span class="small">${t.people.length} ${t.people.length===1?"person":"people"} · ${A.rm(m.total)} spent${esc(by)}</span></a>`};
   $("lists").innerHTML=(all.length?"":`<div class="empty">No trips yet. Click “New trip” to plan your first one.</div>`)+
     (up.length?`<div class="sh"><h2>Upcoming &amp; now</h2><span>${up.length}</span></div><div class="trips" style="margin-top:12px">${up.map(card).join("")}</div>`:"")+
     (past.length?`<div class="sh"><h2>Past trips</h2><span>${past.length}</span></div><div class="trips" style="margin-top:12px">${past.map(card).join("")}</div>`:"");
 }
-$("newBtn").onclick=()=>{$("newForm").hidden=false;$("nStart").value=$("nStart").value||A.addDays(T(),14);$("nEnd").value=$("nEnd").value||A.addDays(T(),17);$("nName").focus()};
+$("newBtn").onclick=()=>{$("newForm").hidden=false;$("nStart").value=$("nStart").value||A.addDays(T(),14);$("nEnd").value=$("nEnd").value||A.addDays(T(),17);
+  $("nWithW").hidden=!partner;if(partner)$("nWithL").textContent=`${partner.name} is coming too`;$("nPeopleL").textContent=partner?"Anyone else coming? (comma separated)":"Who's coming besides you? (comma separated)";$("nName").focus()};
 $("nCancel").onclick=()=>{$("newForm").hidden=true};
 $("newForm").addEventListener("submit",e=>{e.preventDefault();
   const name=$("nName").value.trim(),start=$("nStart").value,end=$("nEnd").value,cur=$("nCur").value.trim().toUpperCase(),rate=parseFloat($("nRate").value);
@@ -133,9 +191,11 @@ $("newForm").addEventListener("submit",e=>{e.preventDefault();
   if(!start||!end)return $("nErr").textContent="Pick the first and last day.";
   if(end<start)return $("nErr").textContent="The last day is before the first day.";
   if(cur&&cur!=="MYR"&&!(rate>0))return $("nErr").textContent=`Enter how many ${cur} you get for RM 1 (you can change it later).`;
-  const people=[{id:"me",name:"Me"},...$("nPeople").value.split(",").map(s=>s.trim()).filter(Boolean).slice(0,20).map(n=>({id:A.uid(),name:n.slice(0,30)}))];
+  const people=[{id:A.uid(),uid:me,name:myName}];if(partner&&$("nWith").checked)people.push({id:A.uid(),uid:partner.id,name:partner.name});
+  const taken=new Set(people.map(p=>label(p).toLowerCase()));
+  $("nPeople").value.split(",").map(s=>s.trim().slice(0,30)).filter(n=>n&&!taken.has(n.toLowerCase())&&taken.add(n.toLowerCase())).slice(0,20).forEach(n=>people.push({id:A.uid(),name:n}));
   const t=norm({id:A.uid(),name,dest:$("nDest").value.trim(),start,end,cur:cur&&cur!=="MYR"?cur:"",rate:cur&&cur!=="MYR"?rate:0,people,created:Date.now()});
-  trips[t.id]=t;save(t);$("newForm").reset();$("newForm").hidden=true;$("nErr").textContent="";location.hash="trip-"+t.id;
+  save(t);$("newForm").reset();$("newForm").hidden=true;$("nErr").textContent="";location.hash="trip-"+t.id;
 });
 
 /* ---------- trip view ---------- */
@@ -148,25 +208,28 @@ function renderTrip(){
 }
 function planHtml(t){
   const t12=x=>{if(!x)return"";const [h,m]=x.split(":").map(Number);return (h%12||12)+(m?":"+A.pad(m):"")+(h<12?"am":"pm")};
-  const day=(d,label)=>{const its=t.plan.filter(p=>(p.date||"")===d).sort((a,b)=>(a.time||"99")<(b.time||"99")?-1:1);
-    return `<div class="day"><div class="sh"><h2>${label}</h2><span>${its.length?its.length+" planned":""}</span></div>
+  const day=(d,lab)=>{const its=t.plan.filter(p=>(p.date||"")===d).sort((a,b)=>(a.time||"99")<(b.time||"99")?-1:1);
+    return `<div class="day"><div class="sh"><h2>${lab}</h2><span>${its.length?its.length+" planned":""}</span></div>
     ${its.map(p=>`<div class="line it"><span class="t">${p.time?`<span class="time">${esc(t12(p.time))}</span>`:""}${esc(p.title)}</span><span></span><button class="x" data-delplan="${esc(p.id)}" aria-label="Remove ${esc(p.title)}">×</button></div>`).join("")}
     <form class="dayadd" data-addplan="${esc(d)}"><input type="time" aria-label="Time"><input maxlength="120" placeholder="${d?"Add a plan, e.g. Island hopping":"An idea to fit in somewhere"}" aria-label="Plan"><button type="submit">Add</button></form></div>`};
   return dates(t).map((d,i)=>day(d,`Day ${i+1} · ${esc(A.fmt(d))}`)).join("")+day("","Ideas, not scheduled yet");
 }
+const sentOf=t=>sentMap[t.id]||t.sent||null;
 function moneyHtml(t){
-  const m=money(t),me=m.share.me||0,fc=t.cur?`<option value="${esc(t.cur)}">${esc(t.cur)}</option>`:"";
+  const m=money(t),mp=meP(t),mid=mp&&mp.id,mine=mid?m.share[mid]||0:0,fc=t.cur?`<option value="${esc(t.cur)}">${esc(t.cur)}</option>`:"",sent=sentOf(t);
   const fmtE=e=>e.cur&&e.cur!=="MYR"?`${(+e.amt).toLocaleString("en-MY",{maximumFractionDigits:2})} ${esc(e.cur)}<small>${A.rm(toRM(t,e))}</small>`:A.rm(e.amt);
-  const exps=t.exp.slice().sort((a,b)=>a.date<b.date?1:-1);
-  return `<div class="stats"><div><span>Total spent</span><strong>${A.rm(m.total)}</strong></div><div><span>My share</span><strong>${A.rm(me)}</strong></div><div><span>I paid</span><strong>${A.rm(m.paid.me||0)}</strong></div><div><span>Per person (avg)</span><strong>${A.rm(m.total/t.people.length)}</strong></div></div>
+  const exps=t.exp.slice().sort((a,b)=>a.date<b.date?1:-1),unl=t.people.filter(p=>!p.uid);
+  const you=p=>p.uid===me?` <span class="you">(you)</span>`:"";
+  return (mp?"":`<div class="card claim"><h3>Which one is you?</h3><p class="small muted">Pick your name so “My share” and “Send to Expenses” work for you.</p><div class="row2">${unl.map(p=>`<button data-claim="${esc(p.id)}">I'm ${esc(p.name)}</button>`).join("")}<button data-claim="new" class="${unl.length?"ghost":"pri"}">Add me${myName&&myName!=="Me"?" as "+esc(myName):""}</button></div></div>`)+
+  `<div class="stats"><div><span>Total spent</span><strong>${A.rm(m.total)}</strong></div><div><span>My share</span><strong>${mp?A.rm(mine):"—"}</strong></div><div><span>I paid</span><strong>${mp?A.rm(m.paid[mid]||0):"—"}</strong></div><div><span>Per person (avg)</span><strong>${A.rm(m.total/Math.max(1,t.people.length))}</strong></div></div>
   <div class="cols"><div>
     <form class="card form" id="xForm" novalidate><h2 class="full">Add a cost</h2>
       <label class="full">What for<input id="xDesc" maxlength="80" placeholder="e.g. Hotel, Grab, Dinner"></label>
       <label>Amount<input id="xAmt" type="number" inputmode="decimal" min="0" step="0.01"></label>
       <label>Currency<select id="xCur">${fc}<option value="MYR">RM</option></select></label>
-      <label>Paid by<select id="xBy">${t.people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select></label>
+      <label>Paid by<select id="xBy">${t.people.map(p=>`<option value="${esc(p.id)}" ${p.id===mid?"selected":""}>${esc(label(p))}${p.uid===me?" (you)":""}</option>`).join("")}</select></label>
       <label>Date<input id="xDate" type="date"></label>
-      <div class="full"><span class="small muted" style="font-weight:500">Split between</span><div class="who">${t.people.map(p=>`<label><input type="checkbox" class="chk" data-sp="${esc(p.id)}" checked>${esc(p.name)}</label>`).join("")}</div></div>
+      <div class="full"><span class="small muted" style="font-weight:500">Split between</span><div class="who">${t.people.map(p=>`<label><input type="checkbox" class="chk" data-sp="${esc(p.id)}" checked>${esc(label(p))}</label>`).join("")}</div></div>
       <p class="err full" id="xErr"></p><button class="pri full" type="submit">Add cost</button></form>
     <div class="sh" style="margin-top:22px"><h2>All costs</h2><span>${t.exp.length}</span></div>
     ${exps.map(e=>`<div class="line"><span class="t">${esc(e.desc)}<span class="m">${esc(A.fmt(e.date))} · paid by ${esc(pname(t,e.by))} · split ${(e.split||[]).length===t.people.length?"between everyone":"with "+esc((e.split||[]).map(i=>pname(t,i)).join(", "))}</span></span><span class="a">${fmtE(e)}</span><button class="x" data-delx="${esc(e.id)}" aria-label="Delete ${esc(e.desc)}">×</button></div>`).join("")||`<div class="empty" style="margin-top:10px">No costs yet. Add the hotel, flights or meals as they happen.</div>`}
@@ -175,11 +238,11 @@ function moneyHtml(t){
     ${m.moves.map(x=>`<div class="settle"><span><b>${esc(pname(t,x.from))}</b> pays <b>${esc(pname(t,x.to))}</b> <b>${A.rm(x.amt)}</b></span><button data-settle="${esc(x.from)}|${esc(x.to)}|${x.amt}">Mark paid</button></div>`).join("")||`<p class="muted">${t.exp.length?"Everyone is square.":"Who owes whom appears here once you add costs."}</p>`}
     ${t.paid.length?`<p class="small muted" style="margin:12px 0 4px">Already paid back</p>${t.paid.map(p=>`<div class="line"><span class="t" style="font-weight:500">${esc(pname(t,p.from))} → ${esc(pname(t,p.to))}<span class="m">${esc(A.fmt(p.date))}</span></span><span class="a">${A.rm(p.amt)}</span><button class="x" data-delpaid="${esc(p.id)}" aria-label="Undo this payment">×</button></div>`).join("")}`:""}
     <div class="sh" style="margin-top:22px"><h2>Each person</h2></div>
-    ${t.people.map(p=>{const b=m.bal[p.id];return `<div class="line"><span class="t">${esc(p.name)}<span class="m">paid ${A.rm(m.paid[p.id])} · share ${A.rm(m.share[p.id])}</span></span><span class="a ${b>0.005?"pos":b<-0.005?"neg":""}">${Math.abs(b)<0.005?"Square":b>0?"Gets back "+A.rm(b):"Owes "+A.rm(-b)}</span><span></span></div>`}).join("")}
+    ${t.people.map(p=>{const b=m.bal[p.id];return `<div class="line"><span class="t">${esc(label(p))}${you(p)}<span class="m">paid ${A.rm(m.paid[p.id])} · share ${A.rm(m.share[p.id])}</span></span><span class="a ${b>0.005?"pos":b<-0.005?"neg":""}">${Math.abs(b)<0.005?"Square":b>0?"Gets back "+A.rm(b):"Owes "+A.rm(-b)}</span><span></span></div>`}).join("")}
     <div class="sh" style="margin-top:22px"><h2>People</h2></div>
-    <div class="people">${t.people.map(p=>`<span>${esc(p.name)}${p.id!=="me"?`<button class="x" data-delp="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">×</button>`:"&nbsp;&nbsp;"}</span>`).join("")}</div>
+    <div class="people">${t.people.map(p=>`<span>${esc(label(p))}${you(p)}<button class="x" data-delp="${esc(p.id)}" aria-label="Remove ${esc(label(p))}">×</button></span>`).join("")}</div>
     <form class="row2" id="pForm"><input id="pName" maxlength="30" placeholder="Add a person" style="flex:1"><button type="submit">Add</button></form>
-    <div class="card" style="margin-top:22px"><h3>Send my share to Expenses</h3><p class="small muted" style="margin:6px 0 10px">Adds your share (${A.rm(me)}) to your expense tracker as “Other”, tagged #${esc(tagOf(t))}, one record per month of the trip.${t.sent?` Last sent ${esc(new Date(t.sent.at).toLocaleDateString("en-MY",{day:"numeric",month:"short"}))} — sending again replaces it.`:""}</p><button class="pri" id="sendExp" ${me>0?"":"disabled"}>${t.sent?"Update in Expenses":"Add to Expenses"}</button></div>
+    <div class="card" style="margin-top:22px"><h3>Send my share to Expenses</h3><p class="small muted" style="margin:6px 0 10px">${mp?`Adds your share (${A.rm(mine)}) to your own expense tracker as “Other”, tagged #${esc(tagOf(t))}, one record per month of the trip.${sent?` Last sent ${esc(new Date(sent.at).toLocaleDateString("en-MY",{day:"numeric",month:"short"}))} — sending again replaces it.`:""}`:"Pick which one is you (at the top) first."}</p><button class="pri" id="sendExp" ${mp&&mine>0?"":"disabled"}>${sent?"Update in Expenses":"Add to Expenses"}</button></div>
   </div></div>`;
 }
 function packHtml(t){
@@ -202,34 +265,38 @@ body.addEventListener("submit",e=>{e.preventDefault();const t=trips[openId];if(!
     if(!desc)return $("xErr").textContent="Say what it was for.";if(!(amt>0))return $("xErr").textContent="Enter the amount.";if(!split.length)return $("xErr").textContent="Pick at least one person to split with.";
     const x={id:A.uid(),desc,amt,cur:$("xCur").value,by:$("xBy").value,date:$("xDate").value||t.start,split};t.exp.push(x);save(t);renderTrip();$("xDesc").focus();
     A.toast(`Added ${desc} · ${x.cur==="MYR"?A.rm(amt):amt+" "+x.cur}`,null)}
-  if(f.id==="pForm"){const n=$("pName").value.trim();if(!n)return;if(t.people.some(p=>p.name.toLowerCase()===n.toLowerCase()))return A.toast(`${n} is already on this trip`,null);
+  if(f.id==="pForm"){const n=$("pName").value.trim();if(!n)return;if(t.people.some(p=>label(p).toLowerCase()===n.toLowerCase()))return A.toast(`${n} is already on this trip`,null);
     t.people.push({id:A.uid(),name:n.slice(0,30)});save(t);renderTrip()}
   if(f.id==="pkForm"){const n=$("pkText").value.trim();if(!n)return;t.packing.push({id:A.uid(),text:n,done:false});save(t);renderTrip();$("pkText").focus()}
 });
 body.addEventListener("change",e=>{const c=e.target.closest("[data-pk]");if(!c)return;const t=trips[openId],p=t.packing.find(x=>x.id===c.dataset.pk);if(p){p.done=c.checked;save(t);renderTrip()}});
 body.addEventListener("click",async e=>{const t=trips[openId];if(!t)return;const b=e.target.closest("button");if(!b)return;const d=b.dataset;
-  const undoable=(arr,id,label)=>{const i=t[arr].findIndex(x=>x.id===id);if(i<0)return;const [g]=t[arr].splice(i,1);save(t);renderTrip();A.toast(label,()=>{t[arr].splice(i,0,g);save(t);renderTrip()})};
+  const undoable=(arr,id,lab)=>{const i=t[arr].findIndex(x=>x.id===id);if(i<0)return;const [g]=t[arr].splice(i,1);save(t);renderTrip();A.toast(lab,()=>{const u=trips[t.id];if(!u)return;u[arr].splice(Math.min(i,u[arr].length),0,g);save(u);renderTrip()})};
   if(d.delplan)undoable("plan",d.delplan,"Removed from plan");
   if(d.delx)undoable("exp",d.delx,"Cost deleted");
   if(d.delpaid)undoable("paid",d.delpaid,"Payment removed");
   if(d.delpk)undoable("packing",d.delpk,"Removed from list");
   if(d.delp){if(t.exp.some(x=>x.by===d.delp||(x.split||[]).includes(d.delp))||t.paid.some(x=>x.from===d.delp||x.to===d.delp))return A.toast(`${pname(t,d.delp)} has costs on this trip — delete those first`,null);
     undoable("people",d.delp,"Person removed")}
+  if(d.claim){if(meP(t))return;if(d.claim==="new")t.people.push({id:A.uid(),uid:me,name:myName});else{const p=t.people.find(x=>x.id===d.claim);if(!p||p.uid)return;p.uid=me}
+    save(t);renderTrip();A.toast("Got it — “My share” now shows your part",null)}
   if(d.settle){const [from,to,amt]=d.settle.split("|");t.paid.push({id:A.uid(),from,to,amt:+amt,date:T()});save(t);renderTrip();A.toast(`Marked ${pname(t,from)} → ${pname(t,to)} ${A.rm(+amt)} as paid`,null)}
   if(b.id==="basics"){const have=new Set(t.packing.map(p=>p.text.toLowerCase()));const add=BASICS.filter(x=>!have.has(x.toLowerCase()));add.forEach(x=>t.packing.push({id:A.uid(),text:x,done:false}));save(t);renderTrip();A.toast(add.length?`Added ${add.length} items`:"You already have the basics",null)}
   if(b.id==="unpack"){t.packing.forEach(p=>p.done=false);save(t);renderTrip()}
-  if(b.id==="copySum"){const m=money(t);const txt=[`${t.name} (${range(t)})`,`Total: ${A.rm(m.total)} · ${t.people.length} people`,...t.people.map(p=>`${p.name}: paid ${A.rm(m.paid[p.id])}, share ${A.rm(m.share[p.id])}`),"",m.moves.length?"Settle up:":"Everyone is square.",...m.moves.map(x=>`• ${pname(t,x.from)} pays ${pname(t,x.to)} ${A.rm(x.amt)}`)].join("\n");
+  if(b.id==="copySum"){const m=money(t);const txt=[`${t.name} (${range(t)})`,`Total: ${A.rm(m.total)} · ${t.people.length} people`,...t.people.map(p=>`${label(p)}: paid ${A.rm(m.paid[p.id])}, share ${A.rm(m.share[p.id])}`),"",m.moves.length?"Settle up:":"Everyone is square.",...m.moves.map(x=>`• ${pname(t,x.from)} pays ${pname(t,x.to)} ${A.rm(x.amt)}`)].join("\n");
     try{await navigator.clipboard.writeText(txt);A.toast("Summary copied — paste it into WhatsApp",null)}catch(err){A.toast("Couldn't copy on this device",null)}}
   if(b.id==="sendExp"){b.disabled=true;try{await sendToExpenses(t);}catch(err){A.toast("Couldn't reach your expenses — try again",null)}b.disabled=false}
 });
 async function sendToExpenses(t){
-  const ids=t.people.map(p=>p.id),byMonth={};
-  t.exp.forEach(e=>{const s=(e.split||[]).filter(i=>ids.includes(i));const sp=s.length?s:ids;if(!sp.includes("me"))return;const m=(e.date||t.start).slice(0,7);const o=byMonth[m]||(byMonth[m]={amt:0,d:e.date||t.start});o.amt+=toRM(t,e)/sp.length;if((e.date||t.start)<o.d)o.d=e.date||t.start});
-  const old=t.sent||{ids:[],months:[]},months=[...new Set([...old.months,...Object.keys(byMonth)])],newIds=[];
+  const mp=meP(t);if(!mp)return;const mid=mp.id,ids=t.people.map(p=>p.id),byMonth={};
+  t.exp.forEach(e=>{const s=(e.split||[]).filter(i=>ids.includes(i));const sp=s.length?s:ids;if(!sp.includes(mid))return;const m=(e.date||t.start).slice(0,7);const o=byMonth[m]||(byMonth[m]={amt:0,d:e.date||t.start});o.amt+=toRM(t,e)/sp.length;if((e.date||t.start)<o.d)o.d=e.date||t.start});
+  const old=sentOf(t)||{ids:[],months:[]},months=[...new Set([...old.months,...Object.keys(byMonth)])],newIds=[];
   for(const m of months){const k="m-"+m;const doc=(await A.load(k))||{items:[],income:[],budget:null};doc.items=(doc.items||[]).filter(x=>!old.ids.includes(x.id));
     if(byMonth[m]&&byMonth[m].amt>=0.01){const id=A.uid();newIds.push(id);doc.items.push({id,d:byMonth[m].d,amt:r2(byMonth[m].amt),cat:"Other",pay:"",note:`${t.name} trip (my share) #${tagOf(t)}`,ts:Date.now()})}
     A.save(k,doc)}
-  t.sent={ids:newIds,months:Object.keys(byMonth),at:Date.now()};save(t);renderTrip();
+  const rec={ids:newIds,months:Object.keys(byMonth),at:Date.now()};sentMap[t.id]=rec;A.save("tripsent-"+t.id,rec);
+  if(t.sent){delete t.sent;save(t)}
+  renderTrip();
   A.toast(`Sent ${A.rm(Object.values(byMonth).reduce((s,o)=>s+o.amt,0))} to Expenses as #${tagOf(t)}`,null);
 }
 document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b){tab=b.dataset.tab;renderTrip()}});
@@ -239,14 +306,17 @@ $("tEdit").onclick=()=>{const t=trips[openId];$("eName").value=t.name;$("eDest")
 const closeM=()=>{$("modal").hidden=true};$("eCancel").onclick=closeM;
 $("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeM()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeM()});
-$("editForm").addEventListener("submit",e=>{e.preventDefault();const t=trips[openId];
+$("editForm").addEventListener("submit",e=>{e.preventDefault();const t=trips[openId];if(!t)return closeM();
   const name=$("eName").value.trim(),start=$("eStart").value,end=$("eEnd").value,cur=$("eCur").value.trim().toUpperCase(),rate=parseFloat($("eRate").value);
   if(!name)return $("eErr").textContent="Give the trip a name.";if(!start||!end||end<start)return $("eErr").textContent="Check the dates.";
   if(cur&&cur!=="MYR"&&!(rate>0))return $("eErr").textContent=`Enter how many ${cur} you get for RM 1.`;
   if(!cur&&t.exp.some(x=>x.cur&&x.cur!=="MYR"))return $("eErr").textContent="Some costs are in the local currency, so keep it set.";
   Object.assign(t,{name,dest:$("eDest").value.trim(),start,end,cur:cur&&cur!=="MYR"?cur:"",rate:cur&&cur!=="MYR"?rate:0});save(t);closeM();renderTrip()});
-$("eDel").onclick=async()=>{const t=trips[openId];delete trips[openId];closeM();location.hash="";await A.remove(key(t.id));
-  A.toast(`Deleted ${t.name}`,()=>{trips[t.id]=t;save(t);renderList()})};
+$("eDel").onclick=async()=>{const t=trips[openId];if(!t)return closeM();const b=bases[t.id],had=dirty.has(t.id);
+  delete trips[t.id];delete bases[t.id];dirty.delete(t.id);cacheSave();closeM();location.hash="";
+  if(b){const {error}=await A.sb.from("trips").delete().eq("id",t.id);
+    if(error){trips[t.id]=t;bases[t.id]=b;if(had)dirty.add(t.id);cacheSave();rerender();return A.toast("Couldn't delete: "+error.message,null)}}
+  A.toast(`Deleted ${t.name}`,()=>{save(t);rerender()})};
 
 /* ---------- routing & start ---------- */
 function route(){const h=location.hash.replace(/^#/,"");
@@ -254,15 +324,40 @@ function route(){const h=location.hash.replace(/^#/,"");
   else{openId=null;$("listView").hidden=false;$("tripView").hidden=true;renderList()}}
 window.addEventListener("hashchange",route);
 const rerender=()=>A.safe(()=>{openId?renderTrip():renderList()});
-async function pull(){const rows=await A.loadPrefix("trip-");const next={};rows.forEach(r=>{if(r.data&&r.data.id)next[r.data.id]=A.pending(r.key)&&trips[r.data.id]?trips[r.data.id]:norm(r.data)});
-  Object.values(trips).forEach(t=>{if(A.pending(key(t.id)))next[t.id]=t});trips=next}
+async function couple(){
+  const {data:m,error}=await A.sb.from("couple_members").select("list_id,display_name").eq("user_id",me).limit(1);if(error)throw error;coupleOk=true;if(!m.length)return;
+  lid=m[0].list_id;myName=m[0].display_name||"Me";
+  const {data:mem,error:e2}=await A.sb.from("couple_members").select("user_id,display_name").eq("list_id",lid);if(e2)throw e2;
+  mem.forEach(x=>names[x.user_id]=x.display_name);const o=mem.find(x=>x.user_id!==me);partner=o?{id:o.user_id,name:o.display_name||"Partner"}:null}
+/* trips used to live privately in "tracker" (trip-<id>): move them into the trips table once, then share them if paired */
+async function migrate(){
+  const rows=await A.loadPrefix("trip-");
+  for(const r of rows){const d=r.data;if(!d||!d.id)continue;
+    const doc=norm(A.clone(d)),sent=doc.sent;delete doc.sent;doc.people.forEach(p=>{if(p.id==="me"&&!p.uid)p.uid=me});
+    const {error}=await A.sb.from("trips").insert({id:d.id,list_id:lid,data:doc,rev:1,updated_by:me});
+    if(error&&error.code!=="23505")continue;
+    if(sent&&!sentMap[d.id]){const {error:e3}=await A.sb.from("tracker").upsert({user_id:me,key:"tripsent-"+d.id,data:sent,updated_at:new Date().toISOString()});if(e3)continue;sentMap[d.id]=sent}
+    await A.remove(r.key)}
+  /* paired: my trips are shared with my partner; not paired any more: they come back to me */
+  if(lid)await A.sb.from("trips").update({list_id:lid}).eq("owner",me).or("list_id.is.null,list_id.neq."+lid);
+  else if(coupleOk)await A.sb.from("trips").update({list_id:null}).eq("owner",me).not("list_id","is",null)}
+async function pull(){
+  const {data,error}=await A.sb.from("trips").select("id,owner,list_id,data,rev");if(error)throw error;
+  const seen=new Set(data.map(r=>r.id));data.forEach(take);
+  Object.keys(trips).forEach(id=>{if(!seen.has(id)&&!dirty.has(id)&&!busy.has(id)){delete trips[id];delete bases[id]}});
+  cacheSave()}
 A.ready.then(async()=>{
-  $("app").hidden=false;
-  try{Object.keys(localStorage).filter(k=>k.startsWith("cache-"+A.user.id+"-trip-")).forEach(k=>{const v=JSON.parse(localStorage.getItem(k));if(v&&v.id)trips[v.id]=norm(v)})}catch(e){}
-  route();
+  me=A.user.id;$("app").hidden=false;
+  cacheLoad();route();
+  try{await couple()}catch(e){}
+  try{(await A.loadPrefix("tripsent-")).forEach(r=>sentMap[r.key.slice(9)]=r.data)}catch(e){}
+  A.sb.channel("trips-"+A.uid()).on("postgres_changes",{event:"*",schema:"public",table:"trips"},p=>{
+    if(p.eventType==="DELETE"){const id=(p.old||{}).id;if(id&&bases[id]&&!dirty.has(id)&&!busy.has(id))goneRemote(id);return}
+    const r=p.new;if(r&&r.id&&r.data&&take(r)){cacheSave();rerender()}}).subscribe();
+  try{await migrate()}catch(e){}
   try{await pull();route()}catch(e){A.toast("Couldn't reach the server — showing this device's copy",null)}
-  A.subscribe("trip-",(k,d)=>{const id=k.slice(5);if(d)trips[id]=norm(d);else delete trips[id];if(openId===id&&!trips[id]){location.hash="";return}rerender()});
-  document.addEventListener("visibilitychange",async()=>{if(!document.hidden){try{await pull();rerender()}catch(e){}}});
+  if(dirty.size)flush();
+  document.addEventListener("visibilitychange",async()=>{if(!document.hidden){try{await pull();rerender();if(dirty.size)flush()}catch(e){}}});
 });
 }
 </script>
