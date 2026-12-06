@@ -242,7 +242,7 @@ function moneyHtml(t){
     <div class="sh" style="margin-top:22px"><h2>People</h2></div>
     <div class="people">${t.people.map(p=>`<span>${esc(label(p))}${you(p)}<button class="x" data-delp="${esc(p.id)}" aria-label="Remove ${esc(label(p))}">×</button></span>`).join("")}</div>
     <form class="row2" id="pForm"><input id="pName" maxlength="30" placeholder="Add a person" style="flex:1"><button type="submit">Add</button></form>
-    <div class="card" style="margin-top:22px"><h3>Send my share to Expenses</h3><p class="small muted" style="margin:6px 0 10px">${mp?`Adds your share (${A.rm(mine)}) to your own expense tracker as “Other”, tagged #${esc(tagOf(t))}, one record per month of the trip.${sent?` Last sent ${esc(new Date(sent.at).toLocaleDateString("en-MY",{day:"numeric",month:"short"}))} — sending again replaces it.`:""}`:"Pick which one is you (at the top) first."}</p><button class="pri" id="sendExp" ${mp&&mine>0?"":"disabled"}>${sent?"Update in Expenses":"Add to Expenses"}</button></div>
+    <div class="card" style="margin-top:22px"><h3>Send my share to Expenses</h3><p class="small muted" style="margin:6px 0 10px">${mp?`Adds your share (${A.rm(mine)}) to your own expense tracker as “Travel”, tagged #${esc(tagOf(t))}, one record per month of the trip.${sent?` Last sent ${esc(new Date(sent.at).toLocaleDateString("en-MY",{day:"numeric",month:"short"}))} — sending again replaces it.`:""}`:"Pick which one is you (at the top) first."}</p><button class="pri" id="sendExp" ${mp&&mine>0?"":"disabled"}>${sent?"Update in Expenses":"Add to Expenses"}</button></div>
   </div></div>`;
 }
 function packHtml(t){
@@ -292,7 +292,7 @@ async function sendToExpenses(t){
   t.exp.forEach(e=>{const s=(e.split||[]).filter(i=>ids.includes(i));const sp=s.length?s:ids;if(!sp.includes(mid))return;const m=(e.date||t.start).slice(0,7);const o=byMonth[m]||(byMonth[m]={amt:0,d:e.date||t.start});o.amt+=toRM(t,e)/sp.length;if((e.date||t.start)<o.d)o.d=e.date||t.start});
   const old=sentOf(t)||{ids:[],months:[]},months=[...new Set([...old.months,...Object.keys(byMonth)])],newIds=[];
   for(const m of months){const k="m-"+m;const doc=(await A.load(k))||{items:[],income:[],budget:null};doc.items=(doc.items||[]).filter(x=>!old.ids.includes(x.id));
-    if(byMonth[m]&&byMonth[m].amt>=0.01){const id=A.uid();newIds.push(id);doc.items.push({id,d:byMonth[m].d,amt:r2(byMonth[m].amt),cat:"Other",pay:"",note:`${t.name} trip (my share) #${tagOf(t)}`,ts:Date.now()})}
+    if(byMonth[m]&&byMonth[m].amt>=0.01){const id=A.uid();newIds.push(id);doc.items.push({id,d:byMonth[m].d,amt:r2(byMonth[m].amt),cat:"Travel",pay:"",note:`${t.name} trip (my share) #${tagOf(t)}`,ts:Date.now()})}
     A.save(k,doc)}
   const rec={ids:newIds,months:Object.keys(byMonth),at:Date.now()};sentMap[t.id]=rec;A.save("tripsent-"+t.id,rec);
   if(t.sent){delete t.sent;save(t)}
