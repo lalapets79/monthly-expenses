@@ -46,6 +46,8 @@
 .sugg button{min-height:34px;font-size:13px;padding:0 12px}
 .add .err{grid-column:1/-1}
 .nolist{max-width:620px;display:grid;gap:12px}
+.hero .gc-row{justify-content:center;margin-top:12px}.hero .gc-row .gc-note{flex:0 1 auto}
+.dc .gc-row{margin-top:12px}.dc .gc-row .gc-note{flex-basis:100%}
 .btnlink{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;background:var(--acc);color:#fff;font-weight:700;text-decoration:none;width:max-content}
 @media(max-width:760px){.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add .full{grid-column:1/-1}.srow{grid-template-columns:minmax(0,1fr)}.srow button{width:100%}}
 </style>
@@ -53,6 +55,7 @@
 </head>
 <body>
 <script src="app.js"></script>
+<script src="gcal.js"></script>
 <main class="band" id="app" hidden>
   <p class="muted" id="loading">Loading…</p>
 
@@ -66,7 +69,7 @@
   <section id="main" hidden>
     <div class="head"><div><h1>Our days</h1><p id="pairLine"></p></div></div>
     <div class="hero" id="hero"></div>
-    <div class="sh"><h2>Our dates</h2><span id="cnt"></span></div>
+    <div class="sh"><h2>Our dates</h2><span><span id="cnt"></span> <button type="button" class="ghost gc-help" data-gchelp>Email reminders?</button></span></div>
     <div class="cards" id="cards"></div>
     <form class="card add" id="addForm" novalidate>
       <h2>Add a date</h2>
@@ -171,7 +174,7 @@ function render(){
         <p class="since">since ${esc(long(main.day))}${x>=31?` · ${esc(spanText(main.day,t))}`:""}</p>`
       :`<p class="lbl">Our story starts in</p><div class="num">${n0(-x)}<small>days</small></div><p class="since">${esc(long(main.day))}</p>`}
       ${miles.length?`<div class="miles">${miles.slice(0,3).map(m=>`<div class="mile${m.now?" now":""}"><b>${esc(m.t)}</b><span>${esc(short(m.d))} · <em>${esc(inDays(gap(t,m.d)))}</em></span></div>`).join("")}</div>`:""}
-      <p style="margin:18px 0 0"><button class="ghost" data-edit="${esc(main.id)}">Edit “${esc(main.title)}”</button></p>`;
+      <p style="margin:18px 0 0"><button class="ghost" data-edit="${esc(main.id)}">Edit “${esc(main.title)}”</button></p>${calHtml(main)}`;
   }else{
     $("hero").innerHTML=`<form class="setup" id="mainForm" novalidate><div class="hi">${heart(64,"#e8557f")}</div>
       <h2>When did your story begin?</h2>
@@ -183,9 +186,26 @@ function render(){
   $("cnt").textContent=others.length?`${others.length} date${others.length>1?"s":""}`:"";
   $("cards").innerHTML=others.map(({d,i})=>{const k=KIND[d.kind]||KIND.since;
     return `<div class="dc" style="--k:${k[1]}"><div class="top"><span class="kind">${esc(k[0])}</span><button class="ghost ed" data-edit="${esc(d.id)}" aria-label="Edit ${esc(d.title)}">Edit</button></div>
-      <div class="ttl">${esc(d.title)}</div><div class="dn">${esc(i.num)}</div><div class="du">${esc(i.unit)}</div><div class="dd">${esc(i.line)}</div></div>`}).join("")
+      <div class="ttl">${esc(d.title)}</div><div class="dn">${esc(i.num)}</div><div class="du">${esc(i.unit)}</div><div class="dd">${esc(i.line)}</div>${calHtml(d)}</div>`}).join("")
     ||`<div class="empty" style="grid-column:1/-1">Add birthdays, anniversaries and countdowns below — like your next holiday together.</div>`;
 }
+
+/* ---------- Google Calendar: birthdays and anniversaries repeat every year; your partner is invited ---------- */
+const daySig=d=>d.kind+"|"+d.day;
+const page=()=>location.origin+location.pathname;
+function calSpec(d){const t=T();
+  if(d.kind==="until")return d.day<t?null:{title:d.title,start:d.day,details:`Countdown from Our days: ${page()}`};
+  const start=d.day>t?d.day:nextYearly(d.day,t).date,rrule="FREQ=YEARLY"+(d.day.slice(5)==="02-29"?";BYMONTH=2;BYMONTHDAY=-1":"");
+  if(d.is_main)return {title:"Our anniversary",start,rrule,details:`Together since ${long(d.day)} (${d.title}).\nFrom Our days: ${page()}`};
+  if(d.kind==="since")return {title:`${d.title} · anniversary`,start,rrule,details:`Since ${long(d.day)}.\nFrom Our days: ${page()}`};
+  return {title:d.title,start,rrule,details:`Every year on ${A.fmt(d.day,{day:"numeric",month:"long"})}.\nFrom Our days: ${page()}`}}
+const nameOf=id=>(members.find(m=>m.user_id===id)||{}).display_name;
+const calHtml=d=>calSpec(d)?GCal.block({mark:d.gcal,sig:daySig(d),nameOf,key:d.id}):"";
+document.addEventListener("click",e=>{const b=e.target.closest("[data-gcal]");if(!b)return;const d=days.find(x=>x.id===b.dataset.gcal),s=d&&calSpec(d);if(!s)return;
+  const other=members.find(m=>m.user_id!==me.id),inv=other?GCal.guest():null,sig=daySig(d);
+  GCal.add(GCal.link({...s,guests:inv?[inv]:[]}),async()=>{const g=GCal.stamp(sig,inv?other.user_id:null);d.gcal=g;render();
+    A.toast(`Press Save in Google Calendar${inv?`, then Send to invite ${other.display_name}`:""}`,null);
+    const {error}=await sb.from("couple_days").update({gcal:g}).eq("id",d.id);if(error)console.warn("Couldn't save the calendar note:",error.message)})});
 
 /* ---------- actions ---------- */
 async function unsetMain(exceptId){const q=sb.from("couple_days").update({is_main:false}).eq("list_id",L).eq("is_main",true);const {error}=exceptId?await q.neq("id",exceptId):await q;if(error)throw error;days.forEach(x=>{if(x.id!==exceptId)x.is_main=false})}
@@ -217,13 +237,14 @@ $("editForm").addEventListener("submit",async e=>{e.preventDefault();const d=day
 $("eDel").onclick=async()=>{const d=days.find(x=>x.id===editId);if(!d)return closeEdit();
   const {error}=await sb.from("couple_days").delete().eq("id",d.id);if(error)return $("eErr").textContent=errMsg(error);
   days=days.filter(x=>x.id!==d.id);closeEdit();render();
-  const back={list_id:d.list_id,title:d.title,day:d.day,kind:d.kind,is_main:d.is_main,created_by:me.id};
+  const back={list_id:d.list_id,title:d.title,day:d.day,kind:d.kind,is_main:d.is_main,created_by:me.id,...(d.gcal?{gcal:d.gcal}:{})};
   A.toast(`Deleted “${d.title}”`,async()=>{const {data,error}=await sb.from("couple_days").insert(back).select().single();if(!error&&!days.some(x=>x.id===data.id)){days.push(data);render()}})};
 
 /* ---------- start ---------- */
 let lastDay=T();
 A.ready.then(async u=>{me=u;$("app").hidden=false;
   try{await load()}catch(e){$("loading").textContent="Couldn't load your dates — check your connection and refresh. ("+errMsg(e)+")"}
+  GCal.partner();
   document.addEventListener("visibilitychange",()=>{if(document.hidden)return;if(T()!==lastDay){lastDay=T()}load().catch(()=>{})});
 });
 }

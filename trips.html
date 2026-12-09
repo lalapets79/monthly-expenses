@@ -46,6 +46,7 @@
 </head>
 <body>
 <script src="app.js"></script>
+<script src="gcal.js"></script>
 <main class="band" id="app" hidden>
   <section id="listView">
     <div class="head"><div><h1>Trips</h1><p id="lsub">Plan each day, pack, and split costs with friends.</p></div><button class="pri" id="newBtn">+ New trip</button></div>
@@ -67,7 +68,7 @@
 
   <section id="tripView" hidden>
     <a href="#" class="small muted" style="text-decoration:none;font-weight:600">← All trips</a>
-    <div class="head" style="margin-top:8px"><div><h1 id="tName"></h1><p id="tMeta"></p></div><div style="display:flex;gap:8px"><button id="tEdit">Edit trip</button></div></div>
+    <div class="head" style="margin-top:8px"><div><h1 id="tName"></h1><p id="tMeta"></p><div id="tCal"></div></div><div style="display:flex;gap:8px"><button id="tEdit">Edit trip</button></div></div>
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="plan" aria-selected="true">Plan</button>
       <button role="tab" data-tab="money" aria-selected="false">Money &amp; split</button>
@@ -201,7 +202,7 @@ $("newForm").addEventListener("submit",e=>{e.preventDefault();
 /* ---------- trip view ---------- */
 function renderTrip(){
   const t=trips[openId];if(!t){location.hash="";return}
-  $("tName").textContent=t.name;$("tMeta").textContent=[t.dest,range(t),status(t)].filter(Boolean).join(" · ");
+  $("tName").textContent=t.name;$("tMeta").textContent=[t.dest,range(t),status(t)].filter(Boolean).join(" · ");$("tCal").innerHTML=calHtml(t);
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
   $("tabBody").innerHTML=tab==="plan"?planHtml(t):tab==="money"?moneyHtml(t):packHtml(t);
   if(tab==="money")$("xDate").value=T()>=t.start&&T()<=t.end?T():t.start;
@@ -301,6 +302,23 @@ async function sendToExpenses(t){
 }
 document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b){tab=b.dataset.tab;renderTrip()}});
 
+/* ---------- Google Calendar: the whole trip as one all-day event, your partner invited if they're coming ---------- */
+const tripSig=t=>t.start+"|"+t.end;
+const calHtml=t=>t.end<T()?"":GCal.block({mark:t.gcal,sig:tripSig(t),nameOf:id=>names[id],key:t.id,help:true,what:"The trip dates"});
+function calEvent(t){
+  const lines=[[t.dest,range(t)].filter(Boolean).join(" · "),"Who: "+t.people.map(label).join(", ")],plan=[];
+  dates(t).forEach((d,i)=>{const its=t.plan.filter(p=>p.date===d).sort((a,b)=>(a.time||"99")<(b.time||"99")?-1:1);
+    if(its.length)plan.push(`Day ${i+1} (${A.fmt(d)}): `+its.map(p=>(p.time?A.t12(p.time)+" ":"")+p.title).join("; "))});
+  let p=plan.join("\n");if(p.length>900)p=p.slice(0,900).replace(/[^\n;]*$/,"")+"…";
+  if(p)lines.push("",p);
+  lines.push("","Plan, costs and packing list: "+location.origin+location.pathname+"#trip-"+t.id);
+  const inv=partner&&t.people.some(x=>x.uid===partner.id)?GCal.guest():null;
+  return {url:GCal.link({title:"Trip: "+t.name,start:t.start,end:t.end,location:t.dest||"",details:lines.join("\n"),guests:inv?[inv]:[]}),inv:inv?partner.id:null}}
+$("tCal").addEventListener("click",e=>{const b=e.target.closest("[data-gcal]");if(!b)return;const t=trips[openId];if(!t)return;
+  const ev=calEvent(t),sig=tripSig(t);
+  GCal.add(ev.url,()=>{const u=trips[t.id];if(!u)return;u.gcal=GCal.stamp(sig,ev.inv);save(u);renderTrip();
+    A.toast(`Press Save in Google Calendar${ev.inv?`, then Send to invite ${names[ev.inv]||"your partner"}`:""}`,null)})});
+
 /* edit / delete trip */
 $("tEdit").onclick=()=>{const t=trips[openId];$("eName").value=t.name;$("eDest").value=t.dest||"";$("eStart").value=t.start;$("eEnd").value=t.end;$("eCur").value=t.cur||"";$("eRate").value=t.rate||"";$("eErr").textContent="";$("modal").hidden=false;$("eName").focus()};
 const closeM=()=>{$("modal").hidden=true};$("eCancel").onclick=closeM;
@@ -350,6 +368,7 @@ A.ready.then(async()=>{
   me=A.user.id;$("app").hidden=false;
   cacheLoad();route();
   try{await couple()}catch(e){}
+  GCal.partner();
   try{(await A.loadPrefix("tripsent-")).forEach(r=>sentMap[r.key.slice(9)]=r.data)}catch(e){}
   A.sb.channel("trips-"+A.uid()).on("postgres_changes",{event:"*",schema:"public",table:"trips"},p=>{
     if(p.eventType==="DELETE"){const id=(p.old||{}).id;if(id&&bases[id]&&!dirty.has(id)&&!busy.has(id))goneRemote(id);return}
