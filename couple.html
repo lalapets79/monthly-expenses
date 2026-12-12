@@ -35,6 +35,21 @@
 .donebar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
 .setup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:860px}
 .setup form{display:grid;gap:12px}
+.it .steps{grid-column:2;margin:-6px 0 10px;padding-left:10px;border-left:2px solid color-mix(in srgb,var(--acc) 30%,transparent)}
+.step{display:flex;align-items:flex-start;flex-wrap:wrap;min-height:34px}
+.step .chk{width:22px;height:22px;margin:6px 8px 6px 0;border-radius:8px}
+.step .chk:checked::after{width:6px;height:11px}
+.step label{flex:0 1 auto;padding:7px 0 5px;font-size:15px;line-height:1.35;color:var(--ink);font-weight:500;overflow-wrap:anywhere;cursor:pointer}
+.step.done label{color:var(--mute);text-decoration:line-through}
+.loc{display:inline-flex;align-items:center;gap:3px;margin:6px 0 0 6px;padding:1px 8px;border-radius:999px;font-size:13px;font-weight:700;color:var(--blue,#2f7db3);background:color-mix(in srgb,var(--blue,#2f7db3) 10%,transparent);text-decoration:none;overflow-wrap:anywhere}
+.loc:hover{text-decoration:underline}.loc svg{flex:none}
+.subhd{display:flex;justify-content:space-between;align-items:center}.subhd b{font-size:14px;color:var(--mute)}
+.srow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 36px;gap:6px;align-items:center;margin-top:6px}
+.srow input{min-height:40px;padding-left:10px;padding-right:8px}
+.srow.done .sTitle{text-decoration:line-through;color:var(--mute)}
+.x{width:36px;min-height:36px;padding:0;border:0;background:none;color:var(--mute);font-size:20px}.x:hover{color:var(--claret)}
+.addhint{grid-column:1/-1;margin:0}
+@media(max-width:560px){.srow{grid-template-columns:minmax(0,1fr) 36px;padding-top:8px;border-top:1.5px dotted var(--line)}.srow .x{grid-row:1;grid-column:2}.srow .sPlace{grid-column:1/-1}}
 .settings{margin-top:34px;border-top:1px solid var(--line);padding-top:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;max-width:860px}
 @media(max-width:760px){.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add #title{grid-column:1/-1}.add button{grid-column:1/-1}.setup,.settings{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -82,6 +97,7 @@
       <label>Category<select id="cat"></select></label>
       <label>By when (optional)<input id="due" type="date"></label>
       <button class="pri" type="submit">Add</button>
+      <p class="small muted addhint">Tap an item to edit it or add subtasks.</p>
     </form>
     <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
     <div id="list"></div>
@@ -99,6 +115,7 @@
     <label>What<input id="eTitle" maxlength="200"></label>
     <div class="grid2"><label>Category<select id="eCat"></select></label><label>By when<input id="eDue" type="date"></label></div>
     <label>Note<textarea id="eNote" maxlength="500" placeholder="Address, link, details…"></textarea></label>
+    <div id="eStepsBox"><div class="subhd"><b>Subtasks</b><button type="button" class="ghost" id="eAddStep" style="min-height:32px">+ Add subtask</button></div><div id="eSteps"></div></div>
     <p class="small muted" id="eMeta" style="margin:0"></p>
     <p class="err" id="eErr"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" type="submit" style="flex:1">Save</button><button type="button" id="eCancel">Cancel</button><button type="button" id="eDel" class="ghost" style="color:var(--claret)">Delete</button></div>
@@ -113,7 +130,7 @@ const CATS=[["Food","#0d7680"],["Trip","#2e5c8a"],["Date night","#990f3d"],["Hom
 const col=c=>(CATS.find(x=>x[0]===c)||[0,"#8a7f78"])[1];
 const opts=CATS.map(c=>`<option>${esc(c[0])}</option>`).join("");
 $("cat").innerHTML=opts;$("eCat").innerHTML=opts;
-let me=null,L=null,members=[],items=[],catF="",showDone=false,editId=null,ch=null,chDel=null,clearArm=false;
+let me=null,L=null,members=[],items=[],steps=[],stepsOk=false,snap=null,catF="",showDone=false,editId=null,ch=null,chDel=null,chS=null,clearArm=false;
 const who=id=>id===me.id?"you":((members.find(m=>m.user_id===id)||{}).display_name||"your partner");
 const Who=id=>{const w=who(id);return w[0].toUpperCase()+w.slice(1)};
 const errMsg=e=>(e&&e.message||"Something went wrong").replace(/^.*?:\s*/,"");
@@ -126,13 +143,14 @@ async function load(){
   if(error)throw error;
   if(!mem.length){L=null;items=[];members=[];stopLive();view("setup");return}
   const lid=mem[0].list_id;
-  const [l,m,i]=await Promise.all([sb.from("couple_lists").select("id,name,code,created_by").eq("id",lid).single(),sb.from("couple_members").select("user_id,display_name,joined_at").eq("list_id",lid).order("joined_at"),sb.from("couple_items").select("*").eq("list_id",lid).order("created_at")]);
+  const [l,m,i,s]=await Promise.all([sb.from("couple_lists").select("id,name,code,created_by").eq("id",lid).single(),sb.from("couple_members").select("user_id,display_name,joined_at").eq("list_id",lid).order("joined_at"),sb.from("couple_items").select("*").eq("list_id",lid).order("created_at"),
+    sb.from("couple_steps").select("*").eq("list_id",lid).order("created_at")]);
   for(const r of [l,m,i])if(r.error)throw r.error;
-  const changed=!L||L.id!==lid;L=l.data;members=m.data;items=i.data;
+  const changed=!L||L.id!==lid;L=l.data;members=m.data;items=i.data;stepsOk=!s.error;steps=s.error?[]:s.data;
   if(changed)startLive();
   view("main");A.safe(render);
 }
-function stopLive(){if(ch){sb.removeChannel(ch);ch=null}if(chDel){sb.removeChannel(chDel);chDel=null}}
+function stopLive(){if(ch){sb.removeChannel(ch);ch=null}if(chDel){sb.removeChannel(chDel);chDel=null}if(chS){sb.removeChannel(chS);chS=null}}
 function startLive(){stopLive();
   ch=sb.channel("couple-"+L.id).on("postgres_changes",{event:"*",schema:"public",table:"couple_items",filter:"list_id=eq."+L.id},p=>{
     const n=p.new;if(!n||!n.id)return;const i=items.findIndex(x=>x.id===n.id),old=i>=0?items[i]:null;
@@ -141,20 +159,32 @@ function startLive(){stopLive();
     if(p.eventType==="UPDATE"&&old&&!old.done&&n.done&&n.done_by&&n.done_by!==me.id)A.toast(`${Who(n.done_by)} ticked “${n.title}”`,null);
     A.safe(render)}).subscribe();
   chDel=sb.channel("couple-del-"+L.id).on("postgres_changes",{event:"DELETE",schema:"public",table:"couple_items"},p=>{
-    const id=p.old&&p.old.id;if(id&&items.some(x=>x.id===id)){items=items.filter(x=>x.id!==id);A.safe(render)}}).subscribe();
+    const id=p.old&&p.old.id;if(id&&items.some(x=>x.id===id)){items=items.filter(x=>x.id!==id);steps=steps.filter(s=>s.item_id!==id);A.safe(render)}}).subscribe();
+  if(stepsOk)chS=sb.channel("couple-steps-"+L.id).on("postgres_changes",{event:"*",schema:"public",table:"couple_steps",filter:"list_id=eq."+L.id},p=>{
+      const n=p.new;if(!n||!n.id)return;const i=steps.findIndex(x=>x.id===n.id),old=i>=0?steps[i]:null;
+      if(i>=0)steps[i]=n;else steps.push(n);
+      if(p.eventType==="UPDATE"&&old&&!old.done&&n.done&&n.done_by&&n.done_by!==me.id)A.toast(`${Who(n.done_by)} ticked “${n.title}”`,null);
+      A.safe(render)})
+    .on("postgres_changes",{event:"DELETE",schema:"public",table:"couple_steps"},p=>{
+      const id=p.old&&p.old.id;if(id&&steps.some(x=>x.id===id)){steps=steps.filter(x=>x.id!==id);A.safe(render)}}).subscribe();
 }
 
 /* ---------- render ---------- */
 const order=c=>{const i=CATS.findIndex(x=>x[0]===c);return i<0?99:i};
 const byDue=(a,b)=>(a.due||"9999")<(b.due||"9999")?-1:(a.due||"9999")>(b.due||"9999")?1:(a.created_at<b.created_at?-1:1);
+const stepsOf=id=>steps.filter(s=>s.item_id===id).sort((a,b)=>(a.pos-b.pos)||(a.created_at<b.created_at?-1:1));
+const PIN=`<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2z"/></svg>`;
+const locA=l=>l?`<a class="loc" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(l)}" target="_blank" rel="noopener" title="Open in Google Maps">${PIN}${esc(l)}</a>`:"";
 function row(x,showCat){
-  const t=A.today(),meta=[];
+  const t=A.today(),meta=[],st=stepsOf(x.id),sd=st.filter(s=>s.done).length;
   if(showCat)meta.push(`<span class="dot" style="background:${col(x.category)}"></span> ${esc(x.category)}`);
   if(x.done)meta.push(`Done by ${esc(who(x.done_by))}${x.done_at?" · "+esc(A.fmt(x.done_at.slice(0,10))):""}`);
   else{if(x.due)meta.push(x.due<t?`<span class="late">Overdue · ${esc(A.fmt(x.due))}</span>`:x.due===t?`<span class="late">Today</span>`:`By ${esc(A.fmt(x.due))}`);
     meta.push(`added by ${esc(who(x.created_by))}`)}
+  if(st.length)meta.push(`${sd}/${st.length} done`);
   if(x.note)meta.push(esc(x.note.length>60?x.note.slice(0,60)+"…":x.note));
-  return `<div class="it${x.done?" done":""}"><input type="checkbox" class="chk" data-tick="${esc(x.id)}" ${x.done?"checked":""} aria-label="Done: ${esc(x.title)}"><button class="tt" data-edit="${esc(x.id)}"><span>${esc(x.title)}</span><small>${meta.join(" · ")}</small></button></div>`;
+  const sh=!x.done&&st.length?`<div class="steps">${st.map(s=>`<div class="step${s.done?" done":""}"><input type="checkbox" class="chk" id="st-${esc(s.id)}" data-step="${esc(s.id)}" data-live ${s.done?"checked":""}><label for="st-${esc(s.id)}">${esc(s.title)}</label>${locA(s.place)}</div>`).join("")}</div>`:"";
+  return `<div class="it${x.done?" done":""}"><input type="checkbox" class="chk" data-tick="${esc(x.id)}" data-live ${x.done?"checked":""} aria-label="Done: ${esc(x.title)}"><button class="tt" data-edit="${esc(x.id)}"><span>${esc(x.title)}</span><small>${meta.join(" · ")}</small></button>${sh}</div>`;
 }
 function render(){
   if(!L)return;
@@ -200,17 +230,25 @@ $("addForm").addEventListener("submit",async e=>{e.preventDefault();const title=
   if(error){$("title").value=title;return A.toast("Couldn't add: "+errMsg(error),null)}
   if(!items.some(x=>x.id===data.id))items.push(data);render();
 });
-$("list").addEventListener("change",async e=>{const c=e.target.closest("[data-tick]");if(!c)return;const x=items.find(i=>i.id===c.dataset.tick);if(!x)return;
-  const prev={...x},now=new Date().toISOString();Object.assign(x,c.checked?{done:true,done_by:me.id,done_at:now}:{done:false,done_by:null,done_at:null});setTimeout(render,c.checked?250:0);
+async function tickItem(x,done){
+  const prev={...x},now=new Date().toISOString();Object.assign(x,done?{done:true,done_by:me.id,done_at:now}:{done:false,done_by:null,done_at:null});setTimeout(render,done?250:0);
   const {error}=await sb.from("couple_items").update({done:x.done,done_by:x.done_by,done_at:x.done_at,updated_at:now}).eq("id",x.id);
-  if(error){Object.assign(x,prev);render();A.toast("Couldn't save — check your connection",null)}});
+  if(error){Object.assign(x,prev);render();A.toast("Couldn't save — check your connection",null);return false}return true}
+$("list").addEventListener("change",async e=>{
+  const c=e.target.closest("[data-tick]");if(c){const x=items.find(i=>i.id===c.dataset.tick);if(x)tickItem(x,c.checked);return}
+  const s=e.target.closest("[data-step]");if(!s)return;const st=steps.find(x=>x.id===s.dataset.step);if(!st)return;
+  const prev={...st},now=new Date().toISOString();Object.assign(st,s.checked?{done:true,done_by:me.id,done_at:now}:{done:false,done_by:null,done_at:null});render();
+  const {error}=await sb.from("couple_steps").update({done:st.done,done_by:st.done_by,done_at:st.done_at}).eq("id",st.id);
+  if(error){Object.assign(st,prev);render();return A.toast("Couldn't save — check your connection",null)}
+  const x=items.find(i=>i.id===st.item_id);
+  if(s.checked&&x&&!x.done&&stepsOf(x.id).every(y=>y.done)&&await tickItem(x,true))A.toast(`All subtasks done — ticked “${x.title}”`,null)});
 $("list").addEventListener("click",async e=>{
   const ed=e.target.closest("[data-edit]");if(ed)return openEdit(ed.dataset.edit);
   if(e.target.id==="toggleDone"){showDone=!showDone;clearArm=false;render()}
   if(e.target.id==="clearDone"){if(!clearArm){clearArm=true;render();setTimeout(()=>{clearArm=false;A.safe(render)},5000);return}
     clearArm=false;const ids=items.filter(x=>x.done&&(!catF||x.category===catF)).map(x=>x.id);
     const {error}=await sb.from("couple_items").delete().in("id",ids);if(error)return A.toast("Couldn't clear: "+errMsg(error),null);
-    items=items.filter(x=>!ids.includes(x.id));render();A.toast(`Cleared ${ids.length} done item${ids.length>1?"s":""}`,null)}
+    items=items.filter(x=>!ids.includes(x.id));steps=steps.filter(s=>!ids.includes(s.item_id));render();A.toast(`Cleared ${ids.length} done item${ids.length>1?"s":""}`,null)}
 });
 $("chips").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;catF=b.dataset.c;if(catF)$("cat").value=catF;render()});
 
@@ -218,7 +256,24 @@ $("chips").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(
 function openEdit(id){const x=items.find(i=>i.id===id);if(!x)return;editId=id;
   $("eTitle").value=x.title;$("eCat").value=x.category;$("eDue").value=x.due||"";$("eNote").value=x.note||"";$("eErr").textContent="";
   $("eMeta").textContent=`Added by ${who(x.created_by)} on ${A.fmt(x.created_at.slice(0,10),{day:"numeric",month:"short",year:"numeric"})}`+(x.done?` · done by ${who(x.done_by)}`:"");
+  const st=stepsOf(x.id);snap=new Map(st.map((s,i)=>[s.id,{title:s.title,place:s.place,pos:i}]));
+  $("eStepsBox").hidden=!stepsOk;$("eSteps").innerHTML=st.map(stepRow).join("");
   $("modal").hidden=false;$("eTitle").focus()}
+const stepRow=s=>`<div class="srow${s.done?" done":""}" data-sid="${esc(s.id||"")}"><input class="sTitle" maxlength="200" value="${esc(s.title||"")}" placeholder="Subtask, e.g. Book flights" aria-label="Subtask"><input class="sPlace" maxlength="100" value="${esc(s.place||"")}" placeholder="Where (optional)" aria-label="Where"><button type="button" class="x" data-rmstep aria-label="Remove subtask">×</button></div>`;
+$("eAddStep").onclick=()=>{$("eSteps").insertAdjacentHTML("beforeend",stepRow({}));$("eSteps").lastElementChild.querySelector(".sTitle").focus()};
+$("eSteps").addEventListener("click",e=>{if(e.target.closest("[data-rmstep]"))e.target.closest(".srow").remove()});
+$("eSteps").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches(".sTitle,.sPlace")){e.preventDefault();$("eAddStep").click()}});
+const newId=()=>crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+async function saveSteps(x){/* only what I changed in the editor, so my partner's edits meanwhile are kept; safe to retry */
+  const rows=[...$("eSteps").querySelectorAll(".srow")].map(el=>({el,title:el.querySelector(".sTitle").value.trim().slice(0,200),place:el.querySelector(".sPlace").value.trim().slice(0,100)})).filter(r=>r.title);
+  const keep=new Set(rows.map(r=>r.el.dataset.sid).filter(Boolean)),gone=[...snap.keys()].filter(id=>!keep.has(id));
+  if(gone.length){const {error}=await sb.from("couple_steps").delete().in("id",gone);if(error)throw error;steps=steps.filter(s=>!gone.includes(s.id));gone.forEach(id=>snap.delete(id))}
+  for(const [pos,r] of rows.entries()){const id=r.el.dataset.sid,o=id&&snap.get(id);
+    if(!o){const nid=r.el.dataset.nid||(r.el.dataset.nid=newId());
+      const {data,error}=await sb.from("couple_steps").insert({id:nid,item_id:x.id,list_id:x.list_id,title:r.title,place:r.place,pos,created_by:me.id}).select().single();
+      if(error&&error.code!=="23505")throw error;r.el.dataset.sid=nid;snap.set(nid,{title:r.title,place:r.place,pos});if(data&&!steps.some(y=>y.id===nid))steps.push(data)}
+    else if(o.title!==r.title||o.place!==r.place||o.pos!==pos){const {error}=await sb.from("couple_steps").update({title:r.title,place:r.place,pos}).eq("id",id);if(error)throw error;
+      snap.set(id,{title:r.title,place:r.place,pos});const s=steps.find(y=>y.id===id);if(s)Object.assign(s,{title:r.title,place:r.place,pos})}}}
 const closeEdit=()=>{$("modal").hidden=true;editId=null};
 $("eCancel").onclick=closeEdit;$("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeEdit()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal").hidden)closeEdit()});
@@ -226,12 +281,18 @@ $("editForm").addEventListener("submit",async e=>{e.preventDefault();const x=ite
   const title=$("eTitle").value.trim();if(!title)return $("eErr").textContent="It needs a name.";
   const upd={title,category:$("eCat").value,due:$("eDue").value||null,note:$("eNote").value.trim(),updated_at:new Date().toISOString()};
   const {error}=await sb.from("couple_items").update(upd).eq("id",x.id);if(error)return $("eErr").textContent=errMsg(error);
-  Object.assign(x,upd);closeEdit();render()});
+  Object.assign(x,upd);
+  if(stepsOk)try{await saveSteps(x)}catch(err){render();return $("eErr").textContent="Couldn't save the subtasks — check your connection and press Save again."}
+  closeEdit();render()});
 $("eDel").onclick=async()=>{const x=items.find(i=>i.id===editId);if(!x)return closeEdit();
   const {error}=await sb.from("couple_items").delete().eq("id",x.id);if(error)return $("eErr").textContent=errMsg(error);
-  items=items.filter(i=>i.id!==x.id);closeEdit();render();
-  const back={list_id:x.list_id,title:x.title,category:x.category,note:x.note,due:x.due,done:x.done,done_by:x.done_by,done_at:x.done_at,created_by:me.id};
-  A.toast(`Deleted “${x.title}”`,async()=>{const {data,error}=await sb.from("couple_items").insert(back).select().single();if(!error&&!items.some(i=>i.id===data.id)){items.push(data);render()}})};
+  const bs=stepsOf(x.id).map(s=>({id:s.id,item_id:s.item_id,list_id:s.list_id,title:s.title,place:s.place,done:s.done,done_by:s.done_by,done_at:s.done_at,pos:s.pos,created_by:me.id}));
+  items=items.filter(i=>i.id!==x.id);steps=steps.filter(s=>s.item_id!==x.id);closeEdit();render();
+  const back={id:x.id,list_id:x.list_id,title:x.title,category:x.category,note:x.note,due:x.due,done:x.done,done_by:x.done_by,done_at:x.done_at,created_by:me.id};
+  A.toast(`Deleted “${x.title}”`,async()=>{const {data,error}=await sb.from("couple_items").insert(back).select().single();if(error)return A.toast("Couldn't bring it back: "+errMsg(error),null);
+    if(!items.some(i=>i.id===data.id))items.push(data);
+    if(bs.length){const r=await sb.from("couple_steps").insert(bs).select();if(!r.error)r.data.forEach(d=>{if(!steps.some(s=>s.id===d.id))steps.push(d)})}
+    render()})};
 
 /* ---------- settings ---------- */
 $("sMe").addEventListener("change",async()=>{const v=$("sMe").value.trim().slice(0,30);if(!v)return render();
